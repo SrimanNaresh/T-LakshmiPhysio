@@ -20,7 +20,7 @@ export default function Login() {
 
   const features = [
     [UserPlus, 'Registration', 'Patients, staff and doctor schedules'],
-    [Stethoscope, 'Examine', 'Assessments, treatments, exercises and follow-ups'],
+    [Stethoscope, 'Consultation', 'Assessments, treatments, exercises and follow-ups'],
     [Receipt, 'Billing', 'Doctor and treatment fees with printed receipts'],
   ];
   const logo = clinic.Logo || '/favicon.svg';

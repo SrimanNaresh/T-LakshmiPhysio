@@ -31,7 +31,7 @@ export default function EmployeeRegistration() {
 
   return (
     <div className="w-full">
-      <PageHeader title="Employee Registration" subtitle="Reception staff and doctors. Doctors also get their working days and hours." />
+      <PageHeader title="Staff Registration" subtitle="Reception staff and doctors. Doctors also get their working days and hours." />
       <Card title={f.EmployeeId ? `Edit ${f.Name}` : 'New Employee'}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Name" required><Input value={f.Name} onChange={set('Name')} /></Field>

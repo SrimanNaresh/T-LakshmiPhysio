@@ -105,7 +105,7 @@ const BTN = { primary: 'btn-primary', secondary: 'btn-secondary', danger: 'btn-d
 export function Button({ variant = 'primary', loading, icon: Icon, children, className = '', size = 'md', ...p }) {
   const sz = size === 'sm' ? (children ? '!px-2.5 !py-1 !text-xs' : '!p-1.5') : '';
   return (
-    <button type="button" {...p} disabled={p.disabled || loading} className={`${BTN[variant]} ${sz} ${className}`}>
+    <button type="button" {...p} disabled={p.disabled || loading} className={`${BTN[variant]} ${sz} whitespace-nowrap ${className}`}>
       {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" /> : Icon && <Icon size={size === 'sm' ? 14 : 16} />}
       {children}
     </button>
@@ -174,13 +174,13 @@ export function Table({ columns, rows, keyField, empty = 'No records found.', lo
 export function Modal({ open, title, onClose, children, width = 'max-w-2xl' }) {
   if (!open) return null;
   return (
-    <div className="no-print fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-900/50 p-4 backdrop-blur-sm" onMouseDown={onClose}>
-      <div className={`mt-8 w-full ${width} animate-fade-in overflow-hidden rounded-2xl bg-white shadow-elevated`} onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-ink-100 bg-gradient-to-r from-ink-50 to-white px-6 py-3.5">
-          <h3 className="text-base font-bold tracking-tight text-ink-800">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-600"><X size={20} /></button>
+    <div className="no-print fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-900/50 p-2 backdrop-blur-sm sm:p-4" onMouseDown={onClose}>
+      <div className={`mt-4 w-full sm:mt-8 ${width} animate-fade-in overflow-hidden rounded-2xl bg-white shadow-elevated`} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3 border-b border-ink-100 bg-gradient-to-r from-ink-50 to-white px-4 py-3 sm:items-center sm:px-6 sm:py-3.5">
+          <h3 className="min-w-0 text-base font-bold leading-snug tracking-tight text-ink-800">{title}</h3>
+          <button onClick={onClose} aria-label="Close" className="shrink-0 rounded-lg p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-600"><X size={20} /></button>
         </div>
-        <div className="max-h-[75vh] overflow-y-auto p-6">{children}</div>
+        <div className="max-h-[80vh] overflow-y-auto p-4 sm:max-h-[75vh] sm:p-6">{children}</div>
       </div>
     </div>
   );

@@ -27,7 +27,7 @@ export default function Validity() {
 
   return (
     <div className="w-full">
-      <PageHeader title="Validity" subtitle="Software subscription period. When it ends, only Admin users can log in." />
+      <PageHeader title="Subscription" subtitle="Software subscription period. When it ends, only Admin users can log in." />
       <Card title={f.ValidityId ? 'Edit Plan' : 'Add Plan'}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Plan" required>

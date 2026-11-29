@@ -27,7 +27,7 @@ export default function MenuAccess() {
 
   return (
     <div>
-      <PageHeader title="Menu Access" subtitle="Select a user on the left, then tick the screens they may open" />
+      <PageHeader title="Access Permissions" subtitle="Select a user on the left, then tick the screens they may open" />
       <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
         <Card title="User Name" className="self-start">
           <div className="-m-2 space-y-1">

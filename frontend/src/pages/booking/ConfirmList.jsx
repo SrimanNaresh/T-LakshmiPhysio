@@ -25,10 +25,10 @@ export default function ConfirmList() {
 
   return (
     <div>
-      <PageHeader title="Confirm List" subtitle={`${rows.length} confirmation${rows.length === 1 ? '' : 's'}`}
+      <PageHeader title="Check-in Register" subtitle={`${rows.length} confirmation${rows.length === 1 ? '' : 's'}`}
         actions={canSee(screens, 'confirmPatient') && <Button icon={Plus} onClick={() => nav('/booking/confirm')}>Confirm Patient</Button>} />
       <Card className="mb-4">
-        <form onSubmit={(e) => { e.preventDefault(); load(); }} className="grid items-end gap-3 sm:grid-cols-[150px_150px_150px_1fr_auto]">
+        <form onSubmit={(e) => { e.preventDefault(); load(); }} className="filter-form grid items-end gap-3 sm:grid-cols-[150px_150px_150px_1fr_auto]">
           <Field label="From"><Input type="date" value={q.from} onChange={(e) => setQ({ ...q, from: e.target.value })} /></Field>
           <Field label="To"><Input type="date" value={q.to} onChange={(e) => setQ({ ...q, to: e.target.value })} /></Field>
           <Field label="Status">

@@ -8,32 +8,32 @@ import {
 // `tone` is the section colour used by the menu and every screen's card header (same scheme as tayush).
 export const MENU = [
   { group: 'Registration', icon: UserPlus, tone: 'teal', items: [
-    { key: 'patientRegistration', label: 'Patient Registration', path: '/registration/patient', icon: UserPlus },
-    { key: 'patientList', label: 'Patient List', path: '/registration/patients', icon: List },
-    { key: 'employee', label: 'Employee Registration', path: '/registration/employee', icon: Briefcase },
+    { key: 'patientRegistration', label: 'New Patient', path: '/registration/patient', icon: UserPlus },
+    { key: 'patientList', label: 'Patient Directory', path: '/registration/patients', icon: List },
+    { key: 'employee', label: 'Staff Registration', path: '/registration/employee', icon: Briefcase },
   ] },
-  { group: 'Booking / Walk-in', icon: CalendarCheck, tone: 'sky', items: [
-    { key: 'confirmPatient', label: 'Confirm Patient', path: '/booking/confirm', icon: CheckCircle2 },
-    { key: 'confirmList', label: 'Confirm List', path: '/booking/list', icon: ClipboardList },
-    { key: 'followUp', label: 'Follow-up Patients', path: '/booking/follow-up', icon: Repeat },
+  { group: 'Appointments', icon: CalendarCheck, tone: 'sky', items: [
+    { key: 'confirmPatient', label: 'Patient Check-in', path: '/booking/confirm', icon: CheckCircle2 },
+    { key: 'confirmList', label: 'Check-in Register', path: '/booking/list', icon: ClipboardList },
+    { key: 'followUp', label: 'Follow-up Schedule', path: '/booking/follow-up', icon: Repeat },
   ] },
-  { group: 'Examine', icon: Stethoscope, tone: 'violet', items: [
-    { key: 'examine', label: 'Confirm Patient List', path: '/examine/queue', icon: Stethoscope },
-    { key: 'treatmentMaster', label: 'Treatment Master', path: '/examine/treatments', icon: Dumbbell },
-    { key: 'masterDetails', label: 'Master Details', path: '/examine/master-details', icon: Layers },
+  { group: 'Consultation', icon: Stethoscope, tone: 'violet', items: [
+    { key: 'examine', label: 'Consultation Queue', path: '/examine/queue', icon: Stethoscope },
+    { key: 'treatmentMaster', label: 'Treatment Catalogue', path: '/examine/treatments', icon: Dumbbell },
+    { key: 'masterDetails', label: 'Exercise Library', path: '/examine/master-details', icon: Layers },
     { key: 'patientHistory', label: 'Patient History', path: '/examine/history', icon: History },
   ] },
   { group: 'Billing', icon: Receipt, tone: 'rose', items: [
-    { key: 'billing', label: 'Billing', path: '/billing', icon: Receipt },
+    { key: 'billing', label: 'Billing & Receipts', path: '/billing', icon: Receipt },
   ] },
-  { group: 'Report', icon: BarChart3, tone: 'amber', items: [
-    { key: 'collectionReport', label: 'Reports', path: '/report/collection', icon: IndianRupee },
+  { group: 'Reports', icon: BarChart3, tone: 'amber', items: [
+    { key: 'collectionReport', label: 'Collection Reports', path: '/report/collection', icon: IndianRupee },
   ] },
-  { group: 'Configuration', icon: Settings, tone: 'slate', items: [
-    { key: 'clinic', label: 'Clinic Master', path: '/config/clinic', icon: Building2 },
-    { key: 'validity', label: 'Validity', path: '/config/validity', icon: CalendarClock },
-    { key: 'users', label: 'User Master', path: '/config/users', icon: Users },
-    { key: 'menuAccess', label: 'Menu Access', path: '/config/menu-access', icon: ShieldCheck },
+  { group: 'Settings', icon: Settings, tone: 'slate', items: [
+    { key: 'clinic', label: 'Clinic Profile', path: '/config/clinic', icon: Building2 },
+    { key: 'validity', label: 'Subscription', path: '/config/validity', icon: CalendarClock },
+    { key: 'users', label: 'User Accounts', path: '/config/users', icon: Users },
+    { key: 'menuAccess', label: 'Access Permissions', path: '/config/menu-access', icon: ShieldCheck },
   ] },
 ];
 

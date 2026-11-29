@@ -129,7 +129,7 @@ export default function Billing() {
   return (
     <div>
       <div className="no-print">
-        <PageHeader title="Billing" />
+        <PageHeader title="Billing & Receipts" />
         <div className="mb-4 inline-flex rounded-lg border border-ink-200 bg-white p-1 text-sm">
           {[['pending', `Pending (${pending.length})`], ['bills', 'Bill List']].map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)} className={`rounded-md px-4 py-1.5 ${tab === k ? 'bg-brand-600 text-white' : 'text-ink-600 hover:bg-ink-100'}`}>{l}</button>
@@ -149,7 +149,7 @@ export default function Billing() {
         ) : (
           <>
             <Card className="mb-4">
-              <form onSubmit={(e) => { e.preventDefault(); loadBills(); }} className="grid items-end gap-3 sm:grid-cols-[160px_160px_1fr_auto]">
+              <form onSubmit={(e) => { e.preventDefault(); loadBills(); }} className="filter-form grid items-end gap-3 sm:grid-cols-[160px_160px_1fr_auto]">
                 <Field label="From"><Input type="date" value={q.from} onChange={(e) => setQ({ ...q, from: e.target.value })} /></Field>
                 <Field label="To"><Input type="date" value={q.to} onChange={(e) => setQ({ ...q, to: e.target.value })} /></Field>
                 <Field label="Search"><Input placeholder="Bill no / name / mobile" value={q.search} onChange={(e) => setQ({ ...q, search: e.target.value })} /></Field>

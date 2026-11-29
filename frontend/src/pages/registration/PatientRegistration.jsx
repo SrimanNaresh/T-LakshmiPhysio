@@ -39,7 +39,7 @@ export default function PatientRegistration() {
 
   return (
     <div className="w-full">
-      <PageHeader title={f.PatientId ? 'Edit Patient' : 'Patient Registration'} subtitle="Patient ID is assigned automatically" />
+      <PageHeader title={f.PatientId ? 'Edit Patient' : 'New Patient'} subtitle="Patient ID is assigned automatically" />
       {saved && !f.PatientId && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-13 text-emerald-800">
           <CheckCircle2 size={18} />

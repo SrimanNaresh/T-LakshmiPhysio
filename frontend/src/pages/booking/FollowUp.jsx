@@ -73,9 +73,9 @@ export default function FollowUp() {
 
   return (
     <div>
-      <PageHeader title="Follow-up Patients" subtitle="Patients whose follow-up date (set during examination) falls in the selected range" />
+      <PageHeader title="Follow-up Schedule" subtitle="Patients whose follow-up date (set during examination) falls in the selected range" />
       <Card className="mb-4">
-        <form onSubmit={(e) => { e.preventDefault(); load(); }} className="grid items-end gap-3 sm:grid-cols-[160px_160px_160px_auto_auto]">
+        <form onSubmit={(e) => { e.preventDefault(); load(); }} className="filter-form grid items-end gap-3 sm:grid-cols-[160px_160px_160px_auto_auto]">
           <Field label="Follow-up From"><Input type="date" value={q.from} onChange={(e) => setQ({ ...q, from: e.target.value })} /></Field>
           <Field label="Follow-up To"><Input type="date" value={q.to} onChange={(e) => setQ({ ...q, to: e.target.value })} /></Field>
           <Field label="Status">

@@ -22,7 +22,7 @@ export default function UserMaster() {
 
   return (
     <div className="w-full">
-      <PageHeader title="User Master" subtitle="Admin users see every screen. Other users see only the screens given in Menu Access." />
+      <PageHeader title="User Accounts" subtitle="Admin users see every screen. Other users see only the screens given in Access Permissions." />
       <Card title={f.UserId ? `Edit ${f.UserName}` : 'New User'}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="User Name" required><Input value={f.UserName} onChange={set('UserName')} autoComplete="off" /></Field>

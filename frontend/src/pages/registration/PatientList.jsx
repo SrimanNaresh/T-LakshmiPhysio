@@ -22,10 +22,10 @@ export default function PatientList() {
 
   return (
     <div>
-      <PageHeader title="Patient List" subtitle={`${rows.length} patient${rows.length === 1 ? '' : 's'}`}
+      <PageHeader title="Patient Directory" subtitle={`${rows.length} patient${rows.length === 1 ? '' : 's'}`}
         actions={canSee(screens, 'patientRegistration') && <Button icon={UserPlus} onClick={() => nav('/registration/patient')}>New Patient</Button>} />
       <Card className="mb-4">
-        <form onSubmit={(e) => { e.preventDefault(); load(); }} className="grid gap-3 sm:grid-cols-[1fr_160px_160px_auto] items-end">
+        <form onSubmit={(e) => { e.preventDefault(); load(); }} className="filter-form grid items-end gap-3 sm:grid-cols-[1fr_160px_160px_auto]">
           <Field label="Search"><Input placeholder="Patient ID, name or mobile" value={q.search} onChange={(e) => setQ({ ...q, search: e.target.value })} /></Field>
           <Field label="Created From"><Input type="date" value={q.from} onChange={(e) => setQ({ ...q, from: e.target.value })} /></Field>
           <Field label="Created To"><Input type="date" value={q.to} onChange={(e) => setQ({ ...q, to: e.target.value })} /></Field>

@@ -256,7 +256,7 @@ export default function MasterDetails() {
 
   return (
     <div className="w-full">
-      <PageHeader title="Master Details" subtitle="Exercise and modality titles with their sub titles and reference images" actions={tabs} />
+      <PageHeader title="Exercise Library" subtitle="Exercise and modality titles with their sub titles and reference images" actions={tabs} />
 
       <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         {/* ---------- Left: title index (desktop) ---------- */}
@@ -304,16 +304,16 @@ export default function MasterDetails() {
             ) : shown.map((r) => (
               <div key={r.MasterTitleId} ref={(el) => { groupRefs.current[r.MasterTitleId] = el; }}
                 className={`card scroll-mt-4 !p-0 overflow-hidden transition-shadow ${selId === r.MasterTitleId ? 'ring-2 ring-violet-300' : ''}`}>
-                <div className="flex flex-wrap items-center gap-3 border-b border-ink-100 bg-gradient-to-r from-violet-50/70 to-white px-3 py-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink-100 bg-gradient-to-r from-violet-50/70 to-white px-3 py-2">
                   <button type="button" disabled={!r.Image} onClick={() => setPreview({ src: r.Image, title: r.Title })}
                     className={r.Image ? 'cursor-zoom-in' : 'cursor-default'}>
                     <Thumb src={r.Image} className="h-10 w-10" />
                   </button>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[8rem] flex-1">
                     <h3 className="truncate text-sm font-bold text-ink-900">{r.Title}</h3>
                     <p className="text-11 text-ink-400">{r.subs.length} sub title{r.subs.length === 1 ? '' : 's'}</p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="ml-auto flex items-center gap-1">
                     <Button size="sm" variant="secondary" icon={Plus} onClick={() => setDialog({ kind: 'sub', title: r })}>Sub Title</Button>
                     <Button size="sm" variant="ghost" icon={Pencil} title="Edit title" onClick={() => setDialog({ kind: 'title', item: r })} />
                     <Button size="sm" variant="ghost" icon={Trash2} title="Delete title" className="hover:!text-red-600" onClick={() => setConfirmDel({ kind: 'title', item: rows.find((x) => x.MasterTitleId === r.MasterTitleId) })} />

@@ -84,12 +84,12 @@ export default function CollectionReport() {
   return (
     <div>
       <div className="no-print">
-        <PageHeader title="Report" subtitle="Choose a report, set the date and print"
+        <PageHeader title="Collection Reports" subtitle="Choose a report, set the date and print"
           actions={<Button variant="secondary" icon={Printer} disabled={!ready} onClick={() => window.print()}>Print</Button>} />
 
         <Card className="mb-4">
           <form onSubmit={(e) => { e.preventDefault(); load(); }}
-            className={`grid items-end gap-3 ${R.range ? 'sm:grid-cols-[minmax(200px,260px)_160px_160px_auto]' : 'sm:grid-cols-[minmax(200px,260px)_160px_auto]'}`}>
+            className={`filter-form grid items-end gap-3 ${R.range ? 'sm:grid-cols-[minmax(200px,260px)_160px_160px_auto]' : 'sm:grid-cols-[minmax(200px,260px)_160px_auto]'}`}>
             <Field label="Report">
               <Select value={report} onChange={(e) => setReport(e.target.value)}>
                 {REPORTS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
