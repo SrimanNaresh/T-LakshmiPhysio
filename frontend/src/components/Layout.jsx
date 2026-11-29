@@ -238,25 +238,33 @@ function MobileMenu() {
         <div className="menu-fade fixed inset-0 z-40 bg-ink-900/40 backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()}
             className="menu-pop absolute bottom-20 right-3 max-h-[75vh] w-[min(22rem,calc(100vw-1.5rem))] origin-bottom-right overflow-y-auto rounded-2xl bg-white p-3 shadow-elevated">
-            <NavLink to="/" end className="menu-item-in mb-2 flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700">
-              <LayoutDashboard size={16} /> Dashboard
+            <NavLink to="/" end
+              className={({ isActive }) => `menu-item-in mb-3 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold ${isActive ? 'bg-brand-gradient text-white shadow-sm' : 'bg-brand-50 text-brand-700'}`}>
+              <LayoutDashboard size={17} /> Dashboard
             </NavLink>
             {menu.map((g, gi) => {
               const tone = TONES[g.tone];
               const GIcon = g.icon;
               return (
-                <div key={g.group} className="menu-item-in mb-2" style={{ animationDelay: `${(gi + 1) * 40}ms` }}>
-                  <div className="mb-1 flex items-center gap-2 px-1">
-                    <span className={`flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br text-white ${tone.grad}`}><GIcon size={13} /></span>
-                    <span className={`text-11 font-bold uppercase tracking-wider ${tone.text}`}>{g.group}</span>
+                <div key={g.group} className="menu-item-in mb-3 last:mb-0" style={{ animationDelay: `${(gi + 1) * 40}ms` }}>
+                  <div className="mb-1.5 flex items-center gap-2 px-1">
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br text-white ${tone.grad}`}><GIcon size={11} /></span>
+                    <span className={`text-10 font-bold uppercase tracking-[0.12em] ${tone.text}`}>{g.group}</span>
+                    <span className="h-px flex-1 bg-ink-100" />
                   </div>
-                  <div className="grid grid-cols-2 gap-1">
-                    {g.items.map((i) => (
-                      <NavLink key={i.key} to={i.path}
-                        className={({ isActive }) => `rounded-lg px-2.5 py-2 text-13 ring-1 ${isActive ? 'bg-brand-50 font-semibold text-brand-700 ring-brand-100' : 'text-ink-700 ring-ink-100 hover:bg-ink-50'}`}>
-                        {i.label}
-                      </NavLink>
-                    ))}
+                  {/* List view: one screen per row — icon, name, arrow. */}
+                  <div className="overflow-hidden rounded-xl ring-1 ring-ink-100">
+                    {g.items.map((i) => {
+                      const Icon = i.icon;
+                      return (
+                        <NavLink key={i.key} to={i.path}
+                          className={({ isActive }) => `flex items-center gap-3 border-b border-ink-100 px-3 py-2.5 text-sm transition-colors last:border-b-0 ${isActive ? 'bg-brand-50 font-semibold text-brand-700' : 'bg-white font-medium text-ink-700 active:bg-ink-50'}`}>
+                          <Icon size={17} className={`shrink-0 ${tone.text}`} />
+                          <span className="min-w-0 flex-1 truncate">{i.label}</span>
+                          <ChevronRight size={15} className="shrink-0 text-ink-300" />
+                        </NavLink>
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -310,7 +318,7 @@ export default function Layout() {
         {daysLeft != null && daysLeft <= 15 && (
           <div className={`flex items-center gap-2 px-4 py-1.5 text-13 lg:px-6 ${daysLeft < 0 ? 'bg-red-600 text-white' : 'border-b border-amber-200 bg-amber-50 text-amber-800'}`}>
             <AlertTriangle size={15} />
-            {daysLeft < 0 ? 'Software validity has expired. Only Admin can log in — please renew under Configuration › Validity.'
+            {daysLeft < 0 ? 'Software validity has expired. Only Admin can log in — please renew under Settings › Subscription.'
               : `Software validity (${validity.PlanName}) ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'}.`}
           </div>
         )}

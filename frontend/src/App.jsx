@@ -27,7 +27,7 @@ function Guard({ k, children }) {
   if (!canSee(screens, k)) {
     return (
       <div className="mx-auto mt-20 max-w-sm text-center text-ink-500">
-        <Lock className="mx-auto mb-2" /> You don't have access to this screen. Ask the administrator to enable it in Menu Access.
+        <Lock className="mx-auto mb-2" /> You don't have access to this screen. Ask the administrator to enable it in Settings › Access Permissions.
       </div>
     );
   }

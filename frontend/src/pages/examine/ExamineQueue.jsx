@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Save, Trash2, ArrowLeft, History, ChevronDown, Check, X, Plus, CalendarDays, Layers, LayoutGrid, List } from 'lucide-react';
+import { Search, Save, Trash2, ArrowLeft, History, ChevronDown, Check, X, Plus, CalendarDays, Layers, LayoutGrid, List, FileText } from 'lucide-react';
 import api, { errMsg } from '../../lib/api';
 import { fDate, fTime, today, addDays, money } from '../../lib/fmt';
 import { BodyChartPanel, SkeletonIcon, mergeBodyChart, parseBodyChart } from '../../components/BodyChart';
@@ -132,31 +132,31 @@ function FollowUpPlanner({ plan, setPlan }) {
   return (
     <div>
       {/* From, repeat, duration and add-a-date on one line; the scheduled dates follow below. */}
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label="Follow-up From" className="w-[150px]">
+      <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+        <Field label="Follow-up From" className="col-span-2 sm:w-[150px]">
           <Input type="date" min={today()} value={plan.start}
             onChange={(e) => e.target.value && regen({ ...plan, start: e.target.value, repeat: plan.repeat === 'custom' ? 'once' : plan.repeat })} />
         </Field>
-        <Field label="Visit" className="w-[170px]">
+        <Field label="Visit" className="min-w-0 sm:w-[170px]">
           <CreatableSelect aria-label="Visit" value={plan.repeat} placeholder="Type or pick…"
             options={[...repeats.map(([v, l, , id]) => ({ value: v, label: l, custom: !!id, id })),
               ...(plan.repeat === 'custom' ? [{ value: 'custom', label: 'Custom dates' }] : [])]}
             onChange={(v) => v !== 'custom' && regen({ ...plan, repeat: v })}
             onAdd={(t) => addOption('repeat', t)} canAdd={repeatHint} onDelete={(o) => removeOption('repeat', o)} />
         </Field>
-        <Field label="For" className="w-[140px]">
+        <Field label="For" className="min-w-0 sm:w-[140px]">
           <CreatableSelect aria-label="For" value={plan.span} disabled={!repeating} placeholder="Type or pick…"
             options={spans.map(([v, l, id]) => ({ value: v, label: l, custom: !!id, id }))}
             onChange={(v) => regen({ ...plan, span: Number(v) })}
             onAdd={(t) => addOption('span', t)} canAdd={spanHint} onDelete={(o) => removeOption('span', o)} />
         </Field>
-        <Field label="Add Date">
+        <Field label="Add Date" className="col-span-2 sm:col-span-1">
           <div className="flex items-center gap-1.5">
-            <Input type="date" min={today()} value={extra} onChange={(e) => setExtra(e.target.value)} className="!w-[150px]" aria-label="Add a follow-up date" />
+            <Input type="date" min={today()} value={extra} onChange={(e) => setExtra(e.target.value)} className="min-w-0 flex-1 sm:!w-[150px] sm:flex-none" aria-label="Add a follow-up date" />
             <Button type="button" variant="secondary" icon={Plus} disabled={!extra} onClick={() => { setDates([...plan.dates, extra]); setExtra(''); }}>Add</Button>
           </div>
         </Field>
-        <div className="pb-2 text-xs text-ink-500">
+        <div className="col-span-2 text-xs text-ink-500 sm:pb-2">
           {n === 0 ? 'No follow-up' : `${n} follow-up ${n === 1 ? 'date' : 'dates'}${n > 1 ? ` · ${fDate(plan.dates[0])} to ${fDate(plan.dates[n - 1])}` : ''}`}
         </div>
       </div>
@@ -277,18 +277,23 @@ function ExamineForm({ booking, onBack, onSaved }) {
         {loadingVisit && <div className="mb-3 text-xs text-ink-500">Loading the saved assessment…</div>}
         {/* One tab strip: body chart, notes, treatment & fees, follow-up. */}
         <div>
-          <div role="tablist" aria-label="Assessment" className="mb-3 flex flex-wrap items-end gap-x-4 gap-y-2 border-b border-ink-200">
-            <div className="flex flex-wrap gap-1">
+          {/* Tabs stay on one line; on a phone the strip scrolls sideways instead of stacking. */}
+          {/* Phones: all four tabs visible as a 2 × 2 grid of buttons. Wider screens: one underlined tab strip. */}
+          <div role="tablist" aria-label="Assessment" className="mb-3 sm:border-b sm:border-ink-200">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-ink-100/70 p-1.5 sm:flex sm:gap-1 sm:rounded-none sm:bg-transparent sm:p-0">
               {[
                 ['chart', 'Body Chart', SkeletonIcon, chartCount],
-                ['notes', 'Assessment Notes', null, 0],
+                ['notes', 'Assessment Notes', FileText, 0],
                 ['master', 'Exercise / Modality', Layers, 0],
                 ['treatment', 'Fees & Follow-up', CalendarDays, plan.dates.length],
               ].map(([id, label, Icon, count]) => (
                 <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                  className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-1.5 text-sm font-semibold transition-colors ${tab === id ? 'border-brand-600 text-brand-700' : 'border-transparent text-ink-500 hover:text-ink-800'}`}>
-                  {Icon && <Icon size={16} />} {label}
-                  {count > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-[10px] leading-4 text-white">{count}</span>}
+                  className={`flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-left text-13 font-semibold leading-tight transition-colors sm:-mb-px sm:shrink-0 sm:whitespace-nowrap sm:rounded-none sm:border-b-2 sm:px-3 sm:py-1.5 sm:text-sm ${tab === id
+                    ? 'bg-white text-brand-700 shadow-sm sm:border-brand-600 sm:bg-transparent sm:shadow-none'
+                    : 'text-ink-500 hover:text-ink-800 sm:border-transparent'}`}>
+                  {Icon && <Icon size={16} className="shrink-0" />}
+                  <span className="min-w-0">{label}</span>
+                  {count > 0 && <span className="ml-auto shrink-0 rounded-full bg-brand-600 px-1.5 text-[10px] leading-4 text-white sm:ml-0">{count}</span>}
                 </button>
               ))}
             </div>
@@ -310,11 +315,14 @@ function ExamineForm({ booking, onBack, onSaved }) {
                 <div><span className="label">Treatment / Exercise</span>
                   <TreatmentMultiSelect masters={masters} selected={items.map((x) => x.TreatmentId)} onToggle={toggleTreatment} onClear={() => setItems([])} />
                 </div>
-                <Field label="Consultation Fee (₹)" className="whitespace-nowrap"><Input type="number" min="0" value={f.DoctorFee} onChange={(e) => setF({ ...f, DoctorFee: e.target.value })} /></Field>
-                <div className="flex min-h-[30px] items-center gap-3 whitespace-nowrap rounded-lg border border-teal-200 bg-teal-50 px-3 py-1 text-xs text-teal-900">
+                <Field label="Consultation Fee (₹)" className="md:whitespace-nowrap"><Input type="number" min="0" value={f.DoctorFee} onChange={(e) => setF({ ...f, DoctorFee: e.target.value })} /></Field>
+                {/* Phones: Doctor and Treatment side by side with the Total on its own line below; wider screens: one line. */}
+                <div className="grid min-h-[30px] grid-cols-2 items-center gap-x-3 gap-y-1 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs text-teal-900 md:flex md:whitespace-nowrap md:py-1">
                   <span><span className="text-teal-700">Doctor </span>{money(f.DoctorFee)}</span>
-                  <span><span className="text-teal-700">Treatment </span>{money(tFee)}</span>
-                  <span className="border-l border-teal-200 pl-3 text-sm font-semibold text-teal-800">Total {money(Number(f.DoctorFee || 0) + tFee)}</span>
+                  <span className="text-right md:text-left"><span className="text-teal-700">Treatment </span>{money(tFee)}</span>
+                  <span className="col-span-2 flex justify-between border-t border-teal-200 pt-1 text-sm font-semibold text-teal-800 md:block md:border-l md:border-t-0 md:pl-3 md:pt-0">
+                    <span>Total</span> <span>{money(Number(f.DoctorFee || 0) + tFee)}</span>
+                  </span>
                 </div>
               </div>
               {items.length > 0 && (
@@ -429,9 +437,9 @@ export default function ExamineQueue() {
 
   return (
     <div>
-      <PageHeader title="Confirm Patient List" subtitle="Select a waiting patient to record the assessment, or an examined patient to edit it" />
+      <PageHeader title="Consultation Queue" subtitle="Select a waiting patient to record the assessment, or an examined patient to edit it" />
       <Card className="mb-4">
-        <form onSubmit={(e) => { e.preventDefault(); load(); }} className="grid items-end gap-3 sm:grid-cols-[170px_170px_auto]">
+        <form onSubmit={(e) => { e.preventDefault(); load(); }} className="filter-form grid items-end gap-3 sm:grid-cols-[170px_170px_auto]">
           <Field label="Date"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label="Status">
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>

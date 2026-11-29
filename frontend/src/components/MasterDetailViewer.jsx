@@ -205,7 +205,7 @@ export default function MasterDetailViewer({ patientId, patientName, mobileNo })
         <label className="block">
           <span className="label">{type} Title</span>
           <Select value={titleId[type]} disabled={!titles} onChange={(e) => setTitleId({ ...titleId, [type]: e.target.value })}>
-            <option value="">{!titles ? 'Loading…' : titles.length ? `Select ${type.toLowerCase()} title…` : `No ${type.toLowerCase()} titles in Master Details`}</option>
+            <option value="">{!titles ? 'Loading…' : titles.length ? `Select ${type.toLowerCase()} title…` : `No ${type.toLowerCase()} titles in Exercise Library`}</option>
             {titles?.map((t) => {
               const n = countIn(t);
               return <option key={t.MasterTitleId} value={t.MasterTitleId}>{t.Title} ({t.subs.length}){n ? ` · notes on ${n}` : ''}</option>;
@@ -223,19 +223,19 @@ export default function MasterDetailViewer({ patientId, patientName, mobileNo })
             </div>
           ) : (
             <div className="rounded-lg border border-ink-200">
-              <div className="flex items-center gap-3 border-b border-ink-100 bg-ink-50/60 px-3 py-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink-100 bg-ink-50/60 px-3 py-2">
                 <button type="button" disabled={!sel.Image} title={sel.Image ? 'Open to add points and notes' : undefined}
                   onClick={() => setOpen({ refType: 'title', refId: sel.MasterTitleId, image: sel.Image, title: sel.Title })}
                   className={`relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md bg-white ring-1 ring-ink-100 ${sel.Image ? 'cursor-pointer hover:ring-brand-300' : 'cursor-default'}`}>
                   {sel.Image ? <img src={sel.Image} alt="" className="h-full w-full object-cover" /> : <ImageOff size={15} className="text-ink-300" />}
                   {markOf('title', sel.MasterTitleId) && <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white" />}
                 </button>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[8rem] flex-1">
                   <p className="truncate text-sm font-bold text-ink-900">{sel.Title}</p>
                   <p className="text-11 text-ink-400">{type} · {sel.subs.length} sub title{sel.subs.length === 1 ? '' : 's'}</p>
                 </div>
                 <span className="hidden text-11 text-ink-400 xl:block">Click an image to add points &amp; notes for this patient</span>
-                <div className="flex items-center gap-1">
+                <div className="ml-auto flex items-center gap-1">
                   {sel.subs.length > 0 && (() => {
                     const all = sel.subs.every((s) => picked[s.MasterSubTitleId]);
                     return (

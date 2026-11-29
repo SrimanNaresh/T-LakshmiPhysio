@@ -33,7 +33,7 @@ export default function ConfirmPatient() {
   return (
     // form-compact: smaller text throughout this screen, same as the Patient Assessment form.
     <div className="form-compact w-full">
-      <PageHeader title="Confirm Patient" subtitle="Search the patient list, select the patient and confirm the visit" />
+      <PageHeader title="Patient Check-in" subtitle="Search the patient list, select the patient and confirm the visit" />
       <Card className="mb-4">
         <form onSubmit={search} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
           <Field label="Patient Name"><Input autoFocus value={q.name} onChange={(e) => setQ({ ...q, name: e.target.value })} /></Field>

@@ -118,7 +118,7 @@ export default function ClinicMaster() {
 
   return (
     <div className="w-full">
-      <PageHeader title="Clinic Master" subtitle="Shown on the login page, sidebar and printed bills" />
+      <PageHeader title="Clinic Profile" subtitle="Shown on the login page, sidebar and printed bills" />
       <Card>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Field label="Clinic Name" required><Input value={f.ClinicName || ''} onChange={set('ClinicName')} /></Field>
@@ -127,7 +127,7 @@ export default function ClinicMaster() {
           <Field label="Contact No"><Input value={f.ContactNo || ''} onChange={set('ContactNo')} /></Field>
           <Field label="App Name"><Input value={f.AppName || ''} onChange={set('AppName')} /></Field>
           <Field label="Logo">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="grid h-16 w-16 place-items-center overflow-hidden rounded-lg border border-dashed border-ink-300 bg-ink-50">
                 {f.Logo ? <img src={f.Logo} alt="logo" className="h-full w-full object-contain" /> : <span className="text-xs text-ink-400">No logo</span>}
               </div>

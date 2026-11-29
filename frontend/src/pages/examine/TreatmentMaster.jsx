@@ -25,7 +25,7 @@ export default function TreatmentMaster() {
 
   return (
     <div className="w-full">
-      <PageHeader title="Treatment Master" subtitle="Treatments, their default exercises and fee — picked during examination" />
+      <PageHeader title="Treatment Catalogue" subtitle="Treatments, their default exercises and fee — picked during examination" />
       <Card title={f.TreatmentId ? 'Edit Treatment' : 'New Treatment'}>
         <div className="grid gap-4 sm:grid-cols-[1fr_2fr_140px]">
           <Field label="Treatment" required><Input value={f.TreatmentName} onChange={(e) => setF({ ...f, TreatmentName: e.target.value })} placeholder="e.g. IFT, Ultrasound, TENS" /></Field>
