@@ -231,44 +231,107 @@ function MobileMenu() {
   const menu = useMenu();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [section, setSection] = useState('All'); // filter chip: 'All' or one section name
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => { if (!open) { setQuery(''); setSection('All'); } }, [open]);
+  const q = query.trim().toLowerCase();
+  // Search matches a screen name or its section name; a chip keeps one section only.
+  const shown = menu
+    .filter((g) => section === 'All' || g.group === section)
+    .map((g) => ({ ...g, items: q && !g.group.toLowerCase().includes(q) ? g.items.filter((i) => i.label.toLowerCase().includes(q)) : g.items }))
+    .filter((g) => g.items.length);
+  const showDash = section === 'All' && (!q || 'dashboard'.includes(q));
+  const total = menu.reduce((n, g) => n + g.items.length, 0) + 1;
+  const count = shown.reduce((n, g) => n + g.items.length, 0) + (showDash ? 1 : 0);
+  const chip = (active) => `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-11 font-semibold ring-1 transition-colors ${active ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-ink-600 ring-ink-200'}`;
   return (
     <div className="no-print lg:hidden">
       {open && (
         <div className="menu-fade fixed inset-0 z-40 bg-ink-900/40 backdrop-blur-sm" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()}
-            className="menu-pop absolute bottom-20 right-3 max-h-[75vh] w-[min(22rem,calc(100vw-1.5rem))] origin-bottom-right overflow-y-auto rounded-2xl bg-white p-3 shadow-elevated">
-            <NavLink to="/" end
-              className={({ isActive }) => `menu-item-in mb-3 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold ${isActive ? 'bg-brand-gradient text-white shadow-sm' : 'bg-brand-50 text-brand-700'}`}>
-              <LayoutDashboard size={17} /> Dashboard
-            </NavLink>
-            {menu.map((g, gi) => {
-              const tone = TONES[g.tone];
-              const GIcon = g.icon;
-              return (
-                <div key={g.group} className="menu-item-in mb-3 last:mb-0" style={{ animationDelay: `${(gi + 1) * 40}ms` }}>
-                  <div className="mb-1.5 flex items-center gap-2 px-1">
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-md bg-gradient-to-br text-white ${tone.grad}`}><GIcon size={11} /></span>
-                    <span className={`text-10 font-bold uppercase tracking-[0.12em] ${tone.text}`}>{g.group}</span>
-                    <span className="h-px flex-1 bg-ink-100" />
-                  </div>
-                  {/* List view: one screen per row — icon, name, arrow. */}
-                  <div className="overflow-hidden rounded-xl ring-1 ring-ink-100">
-                    {g.items.map((i) => {
-                      const Icon = i.icon;
-                      return (
-                        <NavLink key={i.key} to={i.path}
-                          className={({ isActive }) => `flex items-center gap-3 border-b border-ink-100 px-3 py-2.5 text-sm transition-colors last:border-b-0 ${isActive ? 'bg-brand-50 font-semibold text-brand-700' : 'bg-white font-medium text-ink-700 active:bg-ink-50'}`}>
-                          <Icon size={17} className={`shrink-0 ${tone.text}`} />
-                          <span className="min-w-0 flex-1 truncate">{i.label}</span>
-                          <ChevronRight size={15} className="shrink-0 text-ink-300" />
-                        </NavLink>
-                      );
-                    })}
-                  </div>
+            className="menu-pop absolute bottom-20 right-3 flex max-h-[78vh] w-[min(19rem,calc(100vw-1.5rem))] origin-bottom-right flex-col overflow-hidden rounded-2xl bg-white shadow-elevated ring-1 ring-ink-100">
+            {/* Branded header strip. */}
+            <div className="flex shrink-0 items-center justify-between bg-sidebar-gradient px-3.5 py-2.5">
+              <span className="text-12 font-semibold tracking-wide text-white">Main Menu</span>
+              <span className="text-10 text-white/60">{count === total ? `${total} screens` : `${count} of ${total}`}</span>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto bg-ink-50/60 p-2">
+              {showDash && (
+                <NavLink to="/" end
+                  className={({ isActive }) => `menu-item-in mb-2 flex items-center gap-2 rounded-lg px-2 py-1 text-13 font-semibold ring-1 ${isActive ? 'bg-brand-gradient text-white shadow-sm ring-transparent' : 'bg-white text-brand-700 ring-ink-100'}`}>
+                  {({ isActive }) => (<>
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-md ${isActive ? 'bg-white/20' : 'bg-brand-50'}`}><LayoutDashboard size={12} /></span>
+                    <span><Highlight text="Dashboard" query={q} /></span>
+                  </>)}
+                </NavLink>
+              )}
+              {count === 0 && (
+                <div className="flex flex-col items-center px-4 py-8 text-center">
+                  <Search size={20} className="mb-2 text-ink-300" />
+                  <p className="text-13 font-medium text-ink-600">No screens match your search</p>
+                  <button type="button" onClick={() => { setQuery(''); setSection('All'); }} className="mt-2 text-12 font-semibold text-brand-700">Clear search</button>
                 </div>
-              );
-            })}
+              )}
+              {shown.map((g, gi) => {
+                const tone = TONES[g.tone];
+                return (
+                  <div key={g.group} className="menu-item-in mb-2 last:mb-0" style={{ animationDelay: `${(gi + 1) * 40}ms` }}>
+                    <div className="mb-0.5 flex items-center gap-1.5 px-1">
+                      <span className={`h-1.5 w-1.5 rounded-full ${tone.bar}`} />
+                      <span className={`text-9.5 font-bold uppercase tracking-[0.14em] ${tone.text}`}>{g.group}</span>
+                    </div>
+                    {/* List view: one screen per row — tinted icon, name, arrow. */}
+                    <div className="overflow-hidden rounded-lg bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-ink-100">
+                      {g.items.map((i) => {
+                        const Icon = i.icon;
+                        return (
+                          <NavLink key={i.key} to={i.path}
+                            className={({ isActive }) => `relative flex items-center gap-2 border-b border-ink-100/80 px-2 py-1 text-13 leading-tight transition-colors last:border-b-0 ${isActive ? 'bg-brand-50/70 font-semibold text-brand-700' : 'font-medium text-ink-700 active:bg-ink-50'}`}>
+                            {({ isActive }) => (<>
+                              {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-r-full bg-brand-600" />}
+                              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${tone.chip}`}><Icon size={12} /></span>
+                              <span className="min-w-0 flex-1 truncate"><Highlight text={i.label} query={q} /></span>
+                              <ChevronRight size={12} className="shrink-0 text-ink-300" />
+                            </>)}
+                          </NavLink>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {/* Bottom bar, within thumb reach: filter chips, then the search box. */}
+            <div className="shrink-0 border-t border-ink-100 bg-white shadow-[0_-4px_12px_-6px_rgba(15,23,42,0.12)]">
+              {/* "All" stays fixed on the left; the section chips scroll sideways beside it. */}
+              <div className="flex items-center gap-1.5 pl-2.5 pt-2">
+                <button type="button" className={chip(section === 'All')} onClick={() => setSection('All')}>All</button>
+                <span className="h-5 w-px shrink-0 bg-ink-200" />
+                <div className="relative min-w-0 flex-1">
+                  <div className="no-scrollbar flex gap-1.5 overflow-x-auto scroll-smooth py-0.5 pl-0.5 pr-6">
+                    {menu.map((g) => (
+                      <button key={g.group} type="button" className={chip(section === g.group)}
+                        onClick={(e) => { setSection(section === g.group ? 'All' : g.group); e.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); }}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${section === g.group ? 'bg-white' : TONES[g.tone].bar}`} />{g.group}
+                      </button>
+                    ))}
+                  </div>
+                  {/* Fade on the right edge shows there are more chips to scroll to. */}
+                  <span className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white to-transparent" />
+                </div>
+              </div>
+              <div className="relative px-2.5 pb-2 pt-1.5">
+                <Search size={13} className="pointer-events-none absolute left-[1.1rem] top-1/2 mt-[-1px] -translate-y-1/2 text-ink-400" />
+                {/* 16px text so phones don't zoom in when the box is tapped. */}
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search screens..." aria-label="Search screens"
+                  enterKeyHint="search" style={{ fontSize: 16, lineHeight: '20px' }}
+                  className="h-7 w-full rounded-lg border border-ink-200 bg-ink-50 py-0 pl-7 pr-7 text-ink-800 placeholder-ink-400 outline-none transition-colors focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100/70" />
+                {query && (
+                  <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="absolute right-3.5 top-1/2 mt-[-1px] -translate-y-1/2 rounded p-0.5 text-ink-400 hover:text-ink-700"><X size={12} /></button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
