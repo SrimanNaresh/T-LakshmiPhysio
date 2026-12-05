@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import sql from 'mssql';
 import dotenv from 'dotenv';
 import { hashPassword } from '../utils/password.js';
+import { ASSESSMENT_SCHEMA_SQL } from '../routes/assessmentOptions.js';
 
 dotenv.config();
 
@@ -255,6 +256,7 @@ async function main() {
 
   const pool = await new sql.ConnectionPool({ ...base, database: DB }).connect();
   await pool.request().batch(schema);
+  await pool.request().batch(ASSESSMENT_SCHEMA_SQL);
   console.log('Tables ready');
 
   const users = await pool.request().query('SELECT COUNT(*) AS c FROM AppUser');

@@ -7,6 +7,7 @@ import configRoutes from './routes/config.js';
 import registrationRoutes from './routes/registration.js';
 import clinicFlowRoutes from './routes/clinicFlow.js';
 import masterDetailsRoutes from './routes/masterDetails.js';
+import assessmentOptionRoutes from './routes/assessmentOptions.js';
 import whatsappRoutes from './routes/whatsapp.js';
 import { requireAuth } from './middleware/auth.js';
 import { query, h } from './db/query.js';
@@ -36,6 +37,7 @@ app.use('/api', configRoutes);
 app.use('/api', registrationRoutes);
 app.use('/api', clinicFlowRoutes);
 app.use('/api', masterDetailsRoutes);
+app.use('/api', assessmentOptionRoutes);
 app.use('/api', whatsappRoutes);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));

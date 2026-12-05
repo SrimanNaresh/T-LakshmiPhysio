@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, CalendarDays, Repeat, Stethoscope, Receipt, FileText, Dumbbell } from 'lucide-react';
+import { Search, CalendarDays, Repeat, Stethoscope, Receipt, FileText, Dumbbell, ClipboardList } from 'lucide-react';
 import { SkeletonIcon, splitBodyChart } from '../../components/BodyChart';
 import PatientImageNotes from '../../components/PatientImageNotes';
+import { AssessmentSummary, assessmentCount } from '../../components/AssessmentForm';
 import api from '../../lib/api';
 import { fDate, fTime, money } from '../../lib/fmt';
 import { Badge, Button, Card, Field, Input, PageHeader, Table } from '../../components/ui';
@@ -23,8 +24,14 @@ function Section({ icon: Icon, title, count, children, empty }) {
 function VisitDetails({ v }) {
   const { findings, rest } = splitBodyChart(v.AssessmentNotes);
   const fus = v.FollowUpDates || [];
+  const n = assessmentCount(v.AssessmentData);
   return (
     <div className="grid gap-2.5 md:grid-cols-2">
+      {n > 0 && (
+        <div className="md:col-span-2">
+          <Section icon={ClipboardList} title="Clinical Assessment" count={n}><AssessmentSummary data={v.AssessmentData} /></Section>
+        </div>
+      )}
       <Section icon={SkeletonIcon} title="Body Chart" count={findings.length} empty={!findings.length && 'No findings marked'}>
         <ul className="space-y-0.5 text-13 text-ink-700">
           {findings.map((f, i) => {
@@ -33,7 +40,7 @@ function VisitDetails({ v }) {
           })}
         </ul>
       </Section>
-      <Section icon={FileText} title="Assessment Notes" empty={!rest && 'No assessment notes'}>
+      <Section icon={FileText} title={n > 0 ? 'Other Notes' : 'Assessment Notes'} empty={!rest && 'No assessment notes'}>
         <p className="whitespace-pre-wrap text-13 text-ink-700">{rest}</p>
       </Section>
       <Section icon={Dumbbell} title="Fees" count={v.treatments.length}>

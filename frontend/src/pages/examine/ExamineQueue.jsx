@@ -8,6 +8,7 @@ import { VisitTimeline } from './PatientHistory';
 import CreatableSelect from '../../components/CreatableSelect';
 import MasterDetailViewer from '../../components/MasterDetailViewer';
 import PatientImageNotes from '../../components/PatientImageNotes';
+import AssessmentForm, { assessmentCount, cleanAssessment } from '../../components/AssessmentForm';
 
 // Drop-down with a tick box per treatment: several can be chosen at once. selected = TreatmentIds.
 function TreatmentMultiSelect({ masters, selected, onToggle, onClear }) {
@@ -179,6 +180,7 @@ function ExamineForm({ booking, onBack, onSaved }) {
   const [history, setHistory] = useState([]); // earlier visits of this patient, newest first
   const [showHistory, setShowHistory] = useState(false);
   const [f, setF] = useState({ AssessmentNotes: '', DoctorFee: booking.DoctorFee ?? '' });
+  const [ad, setAd] = useState({}); // structured Assessment Notes (Visit.AssessmentData)
   const [plan, setPlan] = useState(() => { const p = { repeat: 'once', span: 7, start: today() }; return { ...p, dates: planDates(p) }; });
   const planTouched = useRef(false);
   const changePlan = (p) => { planTouched.current = true; setPlan(p); };
@@ -215,6 +217,7 @@ function ExamineForm({ booking, onBack, onSaved }) {
       api.get(`/visits/by-booking/${booking.BookingId}`).then(({ data: v }) => {
         setVisitId(v.VisitId);
         setF({ AssessmentNotes: v.AssessmentNotes || '', DoctorFee: v.DoctorFee ?? '' });
+        setAd(v.AssessmentData || {});
         if (v.FollowUpDates?.length) setPlan(customPlan(v.FollowUpDates));
         setItems(v.treatments.map((t) => ({ TreatmentId: t.TreatmentId, TreatmentName: t.TreatmentName, Exercise: t.Exercise || '', Fee: t.Fee })));
         setBodyNotes(parseBodyChart(v.AssessmentNotes));
@@ -233,10 +236,10 @@ function ExamineForm({ booking, onBack, onSaved }) {
     setBusy(true);
     try {
       if (visitId) {
-        await api.put(`/visits/${visitId}`, { ...f, FollowUpDates: plan.dates, treatments: items });
+        await api.put(`/visits/${visitId}`, { ...f, AssessmentData: cleanAssessment(ad), FollowUpDates: plan.dates, treatments: items });
         toast(`Assessment updated for ${booking.PatientName}`);
       } else {
-        await api.post('/visits', { ...f, FollowUpDates: plan.dates, BookingId: booking.BookingId, PatientId: booking.PatientId, DoctorId: booking.DoctorId, treatments: items });
+        await api.post('/visits', { ...f, AssessmentData: cleanAssessment(ad), FollowUpDates: plan.dates, BookingId: booking.BookingId, PatientId: booking.PatientId, DoctorId: booking.DoctorId, treatments: items });
         toast(`Assessment saved for ${booking.PatientName}`);
       }
       onSaved();
@@ -283,7 +286,7 @@ function ExamineForm({ booking, onBack, onSaved }) {
             <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-ink-100/70 p-1.5 sm:flex sm:gap-1 sm:rounded-none sm:bg-transparent sm:p-0">
               {[
                 ['chart', 'Body Chart', SkeletonIcon, chartCount],
-                ['notes', 'Assessment Notes', FileText, 0],
+                ['notes', 'Assessment Notes', FileText, assessmentCount(ad)],
                 ['master', 'Exercise / Modality', Layers, 0],
                 ['treatment', 'Fees & Follow-up', CalendarDays, plan.dates.length],
               ].map(([id, label, Icon, count]) => (
@@ -302,9 +305,10 @@ function ExamineForm({ booking, onBack, onSaved }) {
           {tab === 'chart' && <BodyChartPanel notes={bodyNotes} setNotes={setBodyNotes} gender={booking.Gender} onDone={() => setTab('notes')} />}
           {tab === 'notes' && (
             <>
-              <label htmlFor="assessment-notes" className="sr-only">Patient Assessment Notes</label>
-              <Textarea id="assessment-notes" rows={7} autoFocus value={f.AssessmentNotes} onChange={(e) => setF({ ...f, AssessmentNotes: e.target.value })}
-                placeholder="Chief complaint, history, pain scale, ROM, special tests, diagnosis, plan…" />
+              <AssessmentForm data={ad} setData={setAd} />
+              <label htmlFor="assessment-notes" className="label mt-3">Other Notes</label>
+              <Textarea id="assessment-notes" rows={4} value={f.AssessmentNotes} onChange={(e) => setF({ ...f, AssessmentNotes: e.target.value })}
+                placeholder="Pain scale, diagnosis, plan, anything else…" />
             </>
           )}
           {/* Kept mounted so the chosen type and title stay when switching tabs. */}

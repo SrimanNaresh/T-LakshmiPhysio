@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { query, h, bad, nz, num, withTransaction } from '../db/query.js';
 import { loadBill } from '../services/billPdf.js';
+import { ensureAssessmentSchema } from './assessmentOptions.js';
 
 const router = Router();
 
@@ -170,6 +171,21 @@ router.delete('/follow-up-options/:id', h(async (req, res) => {
 }));
 
 /* ---------- Examine ---------- */
+// The structured Assessment Notes form (histories, observation, palpation, examination, special tests)
+// arrives as an object and is kept as JSON in Visit.AssessmentData.
+function assessmentData(v) {
+  if (v === undefined || v === null || v === '') return null;
+  if (typeof v !== 'object' || Array.isArray(v)) throw bad('Invalid assessment details');
+  const s = JSON.stringify(v);
+  if (s.length > 100000) throw bad('Assessment details are too long');
+  return s === '{}' ? null : s;
+}
+const withAssessment = (v) => {
+  let data = null;
+  try { data = v.AssessmentData ? JSON.parse(v.AssessmentData) : null; } catch { /* leave empty */ }
+  return { ...v, AssessmentData: data };
+};
+
 // Follow-up dates from the form: FollowUpDates (list) or the older single FollowUpDate.
 function followUpDates(b) {
   const list = Array.isArray(b.FollowUpDates) ? b.FollowUpDates : (b.FollowUpDate ? [b.FollowUpDate] : []);
@@ -195,14 +211,17 @@ router.post('/visits', h(async (req, res) => {
   const treatments = Array.isArray(b.treatments) ? b.treatments : [];
   const treatmentFee = treatments.reduce((s, t) => s + num(t.Fee), 0);
   const dates = followUpDates(b);
+  const ad = assessmentData(b.AssessmentData);
+  await ensureAssessmentSchema();
   const out = await withTransaction(async (tx) => {
     if (b.BookingId) {
       const [bk] = await query('SELECT Status FROM Booking WITH (UPDLOCK) WHERE BookingId=@id', { id: Number(b.BookingId) }, tx);
       if (!bk) throw bad('Booking not found', 404);
       if (bk.Status !== 'Confirmed') throw bad(`This patient is already ${bk.Status}`);
     }
-    const [v] = await query(`INSERT INTO Visit (BookingId, PatientId, DoctorId, AssessmentNotes, FollowUpDate, DoctorFee, TreatmentFee, CreatedBy)
-      OUTPUT INSERTED.VisitId VALUES (@b, @p, @d, @n, @fu, @df, @tf, @u)`, {
+    const [v] = await query(`INSERT INTO Visit (BookingId, PatientId, DoctorId, AssessmentNotes, AssessmentData, FollowUpDate, DoctorFee, TreatmentFee, CreatedBy)
+      OUTPUT INSERTED.VisitId VALUES (@b, @p, @d, @n, @ad, @fu, @df, @tf, @u)`, {
+      ad,
       b: b.BookingId ? Number(b.BookingId) : null, p: Number(b.PatientId), d: b.DoctorId ? Number(b.DoctorId) : null,
       n: nz(b.AssessmentNotes), fu: dates[0] || null, df: num(b.DoctorFee), tf: treatmentFee, u: req.user.userName,
     }, tx);
@@ -222,11 +241,12 @@ router.post('/visits', h(async (req, res) => {
 
 // The assessment recorded for a booking (to edit it again from the Confirm Patient List).
 router.get('/visits/by-booking/:bookingId', h(async (req, res) => {
+  await ensureAssessmentSchema();
   const [v] = await query('SELECT TOP 1 * FROM Visit WHERE BookingId=@b ORDER BY VisitId DESC', { b: Number(req.params.bookingId) });
   if (!v) throw bad('No assessment recorded for this booking', 404);
   const treatments = await query('SELECT * FROM VisitTreatment WHERE VisitId=@v ORDER BY VisitTreatmentId', { v: v.VisitId });
   const fus = await followUpsOf([v.VisitId]);
-  res.json({ ...v, treatments, FollowUpDates: fus.map((x) => x.D) });
+  res.json({ ...withAssessment(v), treatments, FollowUpDates: fus.map((x) => x.D) });
 }));
 
 // Update an assessment: notes, follow-up, fee and the treatment list (replaced). Not once it is billed.
@@ -236,12 +256,14 @@ router.put('/visits/:id', h(async (req, res) => {
   const treatments = Array.isArray(b.treatments) ? b.treatments : [];
   const treatmentFee = treatments.reduce((s, t) => s + num(t.Fee), 0);
   const dates = followUpDates(b);
+  const ad = assessmentData(b.AssessmentData);
+  await ensureAssessmentSchema();
   await withTransaction(async (tx) => {
     const [v] = await query('SELECT IsBilled, BookingId FROM Visit WITH (UPDLOCK) WHERE VisitId=@id', { id }, tx);
     if (!v) throw bad('Assessment not found', 404);
     if (v.IsBilled) throw bad('This visit is already billed and cannot be changed');
-    await query(`UPDATE Visit SET AssessmentNotes=@n, FollowUpDate=@fu, DoctorFee=@df, TreatmentFee=@tf WHERE VisitId=@id`, {
-      id, n: nz(b.AssessmentNotes), fu: dates[0] || null, df: num(b.DoctorFee), tf: treatmentFee,
+    await query(`UPDATE Visit SET AssessmentNotes=@n, AssessmentData=@ad, FollowUpDate=@fu, DoctorFee=@df, TreatmentFee=@tf WHERE VisitId=@id`, {
+      id, ad, n: nz(b.AssessmentNotes), fu: dates[0] || null, df: num(b.DoctorFee), tf: treatmentFee,
     }, tx);
     await saveFollowUps(id, dates, tx);
     await query('DELETE FROM VisitTreatment WHERE VisitId=@id', { id }, tx);
@@ -261,6 +283,7 @@ router.put('/visits/:id', h(async (req, res) => {
 router.get('/visits', h(async (req, res) => {
   const { patientId } = req.query;
   if (!patientId) throw bad('patientId is required');
+  await ensureAssessmentSchema();
   const visits = await query(`
     SELECT v.*, e.Name AS DoctorName, bl.BillId, bl.BillNo, bl.NetAmount
     FROM Visit v
@@ -271,7 +294,7 @@ router.get('/visits', h(async (req, res) => {
     JOIN Visit v ON v.VisitId=vt.VisitId WHERE v.PatientId=@p`, { p: Number(patientId) }) : [];
   const fus = await followUpsOf(visits.map((v) => v.VisitId));
   res.json(visits.map((v) => ({
-    ...v,
+    ...withAssessment(v),
     treatments: items.filter((i) => i.VisitId === v.VisitId),
     FollowUpDates: fus.filter((x) => x.VisitId === v.VisitId).map((x) => x.D),
   })));
