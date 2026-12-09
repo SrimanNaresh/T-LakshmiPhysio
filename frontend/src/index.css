@@ -235,7 +235,13 @@
   .report-print { page: report; font-size: 11px; }
   .report-print td, .report-print th { padding: 4px 6px !important; }
   @page report { size: A4; margin: 12mm; }
+  /* Patient Summary print: only the summary sheet, on A4. */
+  body.printing-visit #root { display: none !important; }
+  body.printing-visit .visit-print { display: block !important; page: report; }
 }
+.visit-print { display: none; }
+/* Keep the letterhead's blue band when printing (browsers drop backgrounds by default). */
+.letterhead { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 /* Smaller text throughout one screen (the Patient Assessment form): wrap it in .form-compact.
    Each size steps down about one notch; rem-based, so it still follows the root size. */

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Save, Trash2, ArrowLeft, History, ChevronDown, Check, X, Plus, CalendarDays, Layers, LayoutGrid, List, FileText } from 'lucide-react';
+import { Search, Save, Trash2, ArrowLeft, History, ChevronDown, Check, X, Plus, CalendarDays, Layers, LayoutGrid, List, FileText, UserRound } from 'lucide-react';
 import api, { errMsg } from '../../lib/api';
 import { fDate, fTime, today, addDays, money } from '../../lib/fmt';
 import { BodyChartPanel, SkeletonIcon, mergeBodyChart, parseBodyChart } from '../../components/BodyChart';
@@ -9,6 +9,7 @@ import CreatableSelect from '../../components/CreatableSelect';
 import MasterDetailViewer from '../../components/MasterDetailViewer';
 import PatientImageNotes from '../../components/PatientImageNotes';
 import AssessmentForm, { assessmentCount, cleanAssessment } from '../../components/AssessmentForm';
+import VisitSummary from '../../components/VisitSummary';
 
 // Drop-down with a tick box per treatment: several can be chosen at once. selected = TreatmentIds.
 function TreatmentMultiSelect({ masters, selected, onToggle, onClear }) {
@@ -125,6 +126,25 @@ function FollowUpPlanner({ plan, setPlan }) {
       if (kind === 'span' && plan.span === o.value) regen({ ...plan, span: 7 });
     } catch (e) { toast(errMsg(e), 'error'); }
   };
+  // Rename an entry. The name carries its days, so a rename can change how often / how long.
+  const renameOption = async (kind, o, text) => {
+    const days = parseDays(text);
+    if (!days) throw new Error(kind === 'repeat' ? repeatHint(text) : spanHint(text));
+    const list = kind === 'repeat' ? repeats : spans;
+    const taken = list.find((x) => (kind === 'repeat' ? x[2] : x[0]) === days && x[kind === 'repeat' ? 3 : 2] !== o.id);
+    if (taken) throw new Error(`"${taken[1]}" already has ${days} day${days === 1 ? '' : 's'}`);
+    let data;
+    try { ({ data } = await api.put(`/follow-up-options/${o.id}`, { Label: text, Days: days })); } catch (e) { throw new Error(errMsg(e)); }
+    const nextAdded = added.map((x) => (x.OptionId === o.id ? data : x));
+    setAdded(nextAdded);
+    // If it was the chosen one, keep it chosen under its new days.
+    if (kind === 'repeat' && plan.repeat === o.value) {
+      const key = `every${data.Days}`;
+      const withNew = [...repeats.filter((x) => x[3] !== o.id), [key, data.Label, data.Days, data.OptionId]];
+      setPlan({ ...plan, repeat: key, dates: planDates({ ...plan, repeat: key }, withNew) });
+    }
+    if (kind === 'span' && plan.span === o.value) regen({ ...plan, span: data.Days });
+  };
   const repeatHint = (t) => (parseDays(t) ? '' : 'Include a number of days, e.g. "Every 4 days"');
   const spanHint = (t) => (parseDays(t) ? '' : 'Include a length, e.g. "10 days", "6 weeks" or "2 months"');
   const setDates = (dates) => setPlan({ ...plan, repeat: 'custom', dates: [...new Set(dates)].sort() });
@@ -143,13 +163,13 @@ function FollowUpPlanner({ plan, setPlan }) {
             options={[...repeats.map(([v, l, , id]) => ({ value: v, label: l, custom: !!id, id })),
               ...(plan.repeat === 'custom' ? [{ value: 'custom', label: 'Custom dates' }] : [])]}
             onChange={(v) => v !== 'custom' && regen({ ...plan, repeat: v })}
-            onAdd={(t) => addOption('repeat', t)} canAdd={repeatHint} onDelete={(o) => removeOption('repeat', o)} />
+            onAdd={(t) => addOption('repeat', t)} canAdd={repeatHint} onDelete={(o) => removeOption('repeat', o)} onEdit={(o, t) => renameOption('repeat', o, t)} />
         </Field>
         <Field label="For" className="min-w-0 sm:w-[140px]">
           <CreatableSelect aria-label="For" value={plan.span} disabled={!repeating} placeholder="Type or pick…"
             options={spans.map(([v, l, id]) => ({ value: v, label: l, custom: !!id, id }))}
             onChange={(v) => regen({ ...plan, span: Number(v) })}
-            onAdd={(t) => addOption('span', t)} canAdd={spanHint} onDelete={(o) => removeOption('span', o)} />
+            onAdd={(t) => addOption('span', t)} canAdd={spanHint} onDelete={(o) => removeOption('span', o)} onEdit={(o, t) => renameOption('span', o, t)} />
         </Field>
         <Field label="Add Date" className="col-span-2 sm:col-span-1">
           <div className="flex items-center gap-1.5">
@@ -191,7 +211,7 @@ function ExamineForm({ booking, onBack, onSaved }) {
     try { return localStorage.getItem('examine.itemView') === 'list' ? 'list' : 'card'; } catch { return 'card'; }
   });
   const setItemView = (v) => { setItemViewState(v); try { localStorage.setItem('examine.itemView', v); } catch { /* ignore */ } };
-  const [tab, setTab] = useState('chart'); // 'chart' | 'notes' | 'master' | 'treatment' (fees + follow-up)
+  const [tab, setTab] = useState('chart'); // 'chart' | 'notes' | 'master' | 'treatment' (fees + follow-up) | 'summary'
   const [bodyNotes, setBodyNotes] = useState({});
   // An examined patient opens their saved assessment for editing; a waiting patient starts a new one.
   const editing = booking.Status === 'Examined';
@@ -281,7 +301,7 @@ function ExamineForm({ booking, onBack, onSaved }) {
         {/* One tab strip: body chart, notes, treatment & fees, follow-up. */}
         <div>
           {/* Tabs stay on one line; on a phone the strip scrolls sideways instead of stacking. */}
-          {/* Phones: all four tabs visible as a 2 × 2 grid of buttons. Wider screens: one underlined tab strip. */}
+          {/* Phones: all five tabs visible as a grid of buttons, two per row. Wider screens: one underlined tab strip. */}
           <div role="tablist" aria-label="Assessment" className="mb-3 sm:border-b sm:border-ink-200">
             <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-ink-100/70 p-1.5 sm:flex sm:gap-1 sm:rounded-none sm:bg-transparent sm:p-0">
               {[
@@ -289,6 +309,7 @@ function ExamineForm({ booking, onBack, onSaved }) {
                 ['notes', 'Assessment Notes', FileText, assessmentCount(ad)],
                 ['master', 'Exercise / Modality', Layers, 0],
                 ['treatment', 'Fees & Follow-up', CalendarDays, plan.dates.length],
+                ['summary', 'Patient Summary', UserRound, 0],
               ].map(([id, label, Icon, count]) => (
                 <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
                   className={`flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-left text-13 font-semibold leading-tight transition-colors sm:-mb-px sm:shrink-0 sm:whitespace-nowrap sm:rounded-none sm:border-b-2 sm:px-3 sm:py-1.5 sm:text-sm ${tab === id
@@ -302,6 +323,10 @@ function ExamineForm({ booking, onBack, onSaved }) {
             </div>
           </div>
 
+          {tab === 'summary' && (
+            <VisitSummary booking={booking} notes={f.AssessmentNotes} assessment={ad} items={items} doctorFee={f.DoctorFee}
+              dates={plan.dates} onEdit={setTab} />
+          )}
           {tab === 'chart' && <BodyChartPanel notes={bodyNotes} setNotes={setBodyNotes} gender={booking.Gender} onDone={() => setTab('notes')} />}
           {tab === 'notes' && (
             <>

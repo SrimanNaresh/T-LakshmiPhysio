@@ -11,7 +11,21 @@ function adminOnly(req) {
 }
 
 /* ---------- Clinic Master (single row) ---------- */
+// Letterhead details (qualification, designation, registration no.), added after the table was made.
+export const CLINIC_LETTERHEAD_SQL = `
+IF COL_LENGTH('ClinicMaster', 'Qualification') IS NULL
+ALTER TABLE ClinicMaster ADD
+    Qualification NVARCHAR(100) NULL,
+    Designation   NVARCHAR(150) NULL,
+    RegdNo        NVARCHAR(50)  NULL;`;
+let clinicColsReady = null;
+const ensureClinicCols = () => {
+  clinicColsReady ||= query(CLINIC_LETTERHEAD_SQL).catch((e) => { clinicColsReady = null; throw e; });
+  return clinicColsReady;
+};
+
 router.get('/clinic', h(async (req, res) => {
+  await ensureClinicCols();
   const [row] = await query('SELECT TOP 1 * FROM ClinicMaster ORDER BY ClinicId');
   res.json(row || {});
 }));
@@ -22,20 +36,22 @@ router.put('/clinic', h(async (req, res) => {
   const p = {
     n: b.ClinicName.trim(), d: nz(b.DoctorName), e: nz(b.EmailId), c: nz(b.ContactNo),
     a: nz(b.Address), l: nz(b.Logo), app: nz(b.AppName),
+    q: nz(b.Qualification), dg: nz(b.Designation), rg: nz(b.RegdNo),
     wn: b.WhatsAppNo ? waNumber(b.WhatsAppNo) : null,
     wo: ['Clinic', 'Doctor'].includes(b.WhatsAppOwner) ? b.WhatsAppOwner : 'Clinic',
   };
   if (p.wn && p.wn.length < 11) throw bad('Enter a valid WhatsApp number (10-digit mobile, or with country code)');
+  await ensureClinicCols();
   const [row] = await query('SELECT TOP 1 ClinicId, WhatsAppNo FROM ClinicMaster ORDER BY ClinicId');
   if (row) {
     // A new number has to be verified again.
     await query(`UPDATE ClinicMaster SET ClinicName=@n, DoctorName=@d, EmailId=@e, ContactNo=@c,
-      Address=@a, Logo=@l, AppName=@app, WhatsAppNo=@wn, WhatsAppOwner=@wo,
+      Address=@a, Logo=@l, AppName=@app, Qualification=@q, Designation=@dg, RegdNo=@rg, WhatsAppNo=@wn, WhatsAppOwner=@wo,
       WhatsAppVerifiedAt=CASE WHEN ISNULL(WhatsAppNo,'')=ISNULL(@wn,'') THEN WhatsAppVerifiedAt END,
       UpdatedAt=GETDATE() WHERE ClinicId=@id`, { ...p, id: row.ClinicId });
   } else {
-    await query(`INSERT INTO ClinicMaster (ClinicName, DoctorName, EmailId, ContactNo, Address, Logo, AppName, WhatsAppNo, WhatsAppOwner)
-      VALUES (@n,@d,@e,@c,@a,@l,@app,@wn,@wo)`, p);
+    await query(`INSERT INTO ClinicMaster (ClinicName, DoctorName, EmailId, ContactNo, Address, Logo, AppName, Qualification, Designation, RegdNo, WhatsAppNo, WhatsAppOwner)
+      VALUES (@n,@d,@e,@c,@a,@l,@app,@q,@dg,@rg,@wn,@wo)`, p);
   }
   res.json({ ok: true });
 }));

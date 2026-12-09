@@ -4,11 +4,13 @@ import { inputCls } from './ui';
 
 // A drop-down you can type into. Typing filters the list; text that matches nothing offers
 // `+ Add "<text>" to the list`, which calls onAdd(text). Added entries (custom: true) can be removed
-// (onDelete) and renamed in place (onEdit(option, newText) -> Promise). allowClear shows an × to empty the choice.
+// (onDelete) and renamed in place (onEdit(option, newText) -> Promise). The rename / remove icons stay hidden
+// until Edit or Delete is clicked in the bar at the bottom of the list. allowClear shows an × to empty the choice.
 //   options: [{ value, label, custom?, id? }]
 //   onAdd(text) -> Promise; reject or throw with a message to show it under the list.
 //   canAdd(text) -> '' when the text can be added, otherwise a hint explaining why not.
-export default function CreatableSelect({ value, options, onChange, onAdd, onDelete, onEdit, allowClear, canAdd = () => '', disabled, placeholder, id, 'aria-label': ariaLabel }) {
+// multiple: value is an array; picking an entry ticks or unticks it and keeps the list open.
+export default function CreatableSelect({ multiple, value, options, onChange, onAdd, onDelete, onEdit, allowClear, canAdd = () => '', disabled, placeholder, id, 'aria-label': ariaLabel }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
@@ -18,10 +20,14 @@ export default function CreatableSelect({ value, options, onChange, onAdd, onDel
   const [editText, setEditText] = useState('');
   const [adding, setAdding] = useState(false); // the "+ Add new" box at the bottom is open
   const [newText, setNewText] = useState('');
+  const [mode, setMode] = useState(''); // '' | 'edit' | 'delete': which row icons are showing
   const box = useRef(null);
   const input = useRef(null);
 
-  const selected = options.find((o) => String(o.value) === String(value));
+  const values = multiple ? (value || []).map(String) : [String(value)];
+  const isOn = (o) => values.includes(String(o.value));
+  const picked = options.filter(isOn);
+  const selected = multiple ? (picked.length ? { label: picked.map((o) => o.label).join(', ') } : null) : picked[0];
   const q = text.trim().toLowerCase();
   const shown = useMemo(() => (q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options), [options, q]);
   const exact = q && options.some((o) => o.label.toLowerCase() === q);
@@ -29,13 +35,16 @@ export default function CreatableSelect({ value, options, onChange, onAdd, onDel
   const hint = addable ? canAdd(text.trim()) : '';
   const rows = shown.length + (addable ? 1 : 0); // the Add row is last
 
-  const close = () => { setOpen(false); setText(''); setError(''); setEditing(null); setAdding(false); setNewText(''); };
+  const close = () => { setOpen(false); setText(''); setError(''); setEditing(null); setAdding(false); setNewText(''); setMode(''); };
+  const toggleMode = (m) => { setMode((cur) => (cur === m ? '' : m)); setEditing(null); setAdding(false); setNewText(''); setError(''); };
+  const canEdit = !!onEdit && options.some((o) => o.custom);
+  const canDelete = !!onDelete && options.some((o) => o.custom);
   const newHint = newText.trim() ? canAdd(newText.trim()) : '';
   const saveNew = async () => {
     const t = newText.trim();
     if (!t || newHint || busy) return;
     const same = options.find((o) => o.label.toLowerCase() === t.toLowerCase());
-    if (same) { pick(same); return; } // already listed: just choose it
+    if (same) { if (!multiple || !isOn(same)) pick(same); close(); return; } // already listed: just choose it
     setBusy(true); setError('');
     try { await onAdd(t); close(); input.current?.blur(); } catch (e) { setError(e?.message || 'Could not add'); } finally { setBusy(false); }
   };
@@ -54,7 +63,11 @@ export default function CreatableSelect({ value, options, onChange, onAdd, onDel
   }, [open]);
   useEffect(() => { setActive(0); }, [q]);
 
-  const pick = (o) => { onChange(o.value); close(); input.current?.blur(); };
+  const pick = (o) => {
+    if (!multiple) { onChange(o.value); close(); input.current?.blur(); return; }
+    onChange(isOn(o) ? (value || []).filter((v) => String(v) !== String(o.value)) : [...(value || []), o.value]);
+    setText('');
+  };
   const add = async () => {
     if (!addable || hint || busy) return;
     setBusy(true); setError('');
@@ -81,7 +94,7 @@ export default function CreatableSelect({ value, options, onChange, onAdd, onDel
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onKeyDown={onKey}
         onChange={(e) => { setText(e.target.value); setOpen(true); setError(''); }} />
       {allowClear && selected && !disabled && (
-        <button type="button" aria-label="Clear" title="Clear" onClick={() => { onChange(''); close(); }}
+        <button type="button" aria-label="Clear" title="Clear" onClick={() => { onChange(multiple ? [] : ''); close(); }}
           className="absolute right-6 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded text-ink-400 hover:bg-ink-100 hover:text-ink-700">
           <X size={13} />
         </button>
@@ -89,10 +102,10 @@ export default function CreatableSelect({ value, options, onChange, onAdd, onDel
       <ChevronDown size={15} aria-hidden="true"
         className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-ink-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       {open && !disabled && (
-        <div role="listbox" className="absolute left-0 z-30 mt-1 max-h-64 min-w-full overflow-y-auto rounded-lg border border-ink-200 bg-white py-1 shadow-elevated">
+        <div role="listbox" aria-multiselectable={multiple || undefined} className="absolute left-0 z-30 mt-1 max-h-64 min-w-full overflow-y-auto rounded-lg border border-ink-200 bg-white py-1 shadow-elevated">
           {shown.length === 0 && !addable && <div className="px-3 py-2 text-xs text-ink-400">No matches</div>}
           {shown.map((o, i) => {
-            const on = String(o.value) === String(value);
+            const on = isOn(o);
             if (editing === o.value) {
               return (
                 <div key={o.value} className="flex items-center gap-1 px-2 py-1">
@@ -116,13 +129,13 @@ export default function CreatableSelect({ value, options, onChange, onAdd, onDel
                 <button type="button" className="flex flex-1 items-center gap-2 whitespace-nowrap text-left" onClick={() => pick(o)}>
                   <span className="w-3.5 shrink-0">{on && <Check size={14} strokeWidth={3} />}</span>{o.label}
                 </button>
-                {o.custom && onEdit && (
+                {o.custom && onEdit && mode === 'edit' && (
                   <button type="button" aria-label={`Rename ${o.label}`} title="Rename"
                     onClick={() => startEdit(o)} className="grid h-5 w-5 shrink-0 place-items-center rounded text-ink-300 hover:bg-brand-50 hover:text-brand-700">
                     <Pencil size={12} />
                   </button>
                 )}
-                {o.custom && onDelete && (
+                {o.custom && onDelete && mode === 'delete' && (
                   <button type="button" aria-label={`Remove ${o.label} from the list`} title="Remove from the list"
                     onClick={() => onDelete(o)} className="grid h-5 w-5 shrink-0 place-items-center rounded text-ink-300 hover:bg-red-50 hover:text-red-600">
                     <Trash2 size={13} />
@@ -140,9 +153,9 @@ export default function CreatableSelect({ value, options, onChange, onAdd, onDel
               {hint && <div className="px-3 pb-1.5 text-11 text-ink-400">{hint}</div>}
             </div>
           )}
-          {onAdd && !q && (
+          {(onAdd || canEdit || canDelete) && !q && (
             <div className={`border-t border-ink-100 ${shown.length ? 'mt-1 pt-1' : ''}`}>
-              {adding ? (
+              {adding && onAdd ? (
                 <div className="px-2 py-1">
                   <div className="flex items-center gap-1">
                     <input autoFocus aria-label="New entry" placeholder="New entry…" className={`${inputCls} !h-7 !py-0 text-sm`} value={newText}
@@ -160,10 +173,27 @@ export default function CreatableSelect({ value, options, onChange, onAdd, onDel
                   {newHint && <div className="pt-1 text-11 text-ink-400">{newHint}</div>}
                 </div>
               ) : (
-                <button type="button" onClick={() => { setAdding(true); setEditing(null); setError(''); }}
-                  className="flex w-full items-center gap-2 whitespace-nowrap px-3 py-1.5 text-left text-sm font-medium text-brand-700 hover:bg-brand-50">
-                  <Plus size={14} /> Add new…
-                </button>
+                <div className="flex items-center gap-1 px-1.5">
+                  {onAdd && (
+                    <button type="button" onClick={() => { setAdding(true); setEditing(null); setMode(''); setError(''); }}
+                      className="flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50">
+                      <Plus size={14} /> Add new…
+                    </button>
+                  )}
+                  <span className="flex-1" />
+                  {canEdit && (
+                    <button type="button" aria-pressed={mode === 'edit'} onClick={() => toggleMode('edit')}
+                      className={`flex items-center gap-1 whitespace-nowrap rounded px-2 py-1.5 text-sm font-medium ${mode === 'edit' ? 'bg-brand-600 text-white' : 'text-ink-600 hover:bg-ink-50'}`}>
+                      <Pencil size={13} /> {mode === 'edit' ? 'Done' : 'Edit'}
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button type="button" aria-pressed={mode === 'delete'} onClick={() => toggleMode('delete')}
+                      className={`flex items-center gap-1 whitespace-nowrap rounded px-2 py-1.5 text-sm font-medium ${mode === 'delete' ? 'bg-red-600 text-white' : 'text-ink-600 hover:bg-red-50 hover:text-red-600'}`}>
+                      <Trash2 size={13} /> {mode === 'delete' ? 'Done' : 'Delete'}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}
