@@ -1,62 +1,83 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ClipboardList, Eye, Hand, Stethoscope, FlaskConical } from 'lucide-react';
+import { ClipboardList, Eye, Hand, Stethoscope, FlaskConical, X, ChevronUp, ChevronDown } from 'lucide-react';
 import api, { errMsg } from '../lib/api';
 import CreatableSelect from './CreatableSelect';
 import { Input, Textarea, useToast } from './ui';
 
 // The structured Assessment Notes of one visit, saved as Visit.AssessmentData (a flat object of these keys).
 // Field types: text = text area, list = the clinic's own drop-down (add / rename / delete entries),
-// choice = radio buttons, power = Muscle Power per limb.
+// choice = radio buttons, power = Muscle Power per limb,
+// tests = several entries of an editable list, each with its own result: [{ test, result }].
 const NORMAL = ['Normal', 'Abnormal'];
 const PRESENT = ['Present', 'Absent'];
 const POSITIVE = ['Positive', 'Negative'];
 export const LIMBS = [['mpRtUpper', '(Rt) Upper limb'], ['mpLtUpper', '(Lt) Upper limb'], ['mpRtLower', '(Rt) Lower limb'], ['mpLtLower', '(Lt) Lower limb']];
 
 export const ASSESSMENT_SECTIONS = [
-  { id: 'history', title: 'History & Complaints', icon: ClipboardList, cols: 'md:grid-cols-3', fields: [
+  { id: 'history', title: 'History & Complaints', icon: ClipboardList, cols: 'lg:grid-cols-3', fields: [
     { key: 'presentHistory', label: 'Present Medical History', type: 'text' },
     { key: 'pastHistory', label: 'Past Medical History', type: 'text' },
     { key: 'chiefComplaints', label: 'Chief Complaints', type: 'text' },
   ] },
-  { id: 'observation', title: 'Observation', icon: Eye, cols: 'sm:grid-cols-2 lg:grid-cols-5', fields: [
+  { id: 'observation', title: 'Observation', icon: Eye, cols: 'sm:grid-cols-2 xl:grid-cols-3', fields: [
     { key: 'build', label: 'Build', type: 'list' },
     { key: 'posture', label: 'Posture', type: 'choice', options: NORMAL },
     { key: 'gait', label: 'Gait', type: 'choice', options: NORMAL },
     { key: 'deformity', label: 'Deformity', type: 'list' },
     { key: 'swelling', label: 'Swelling', type: 'choice', options: PRESENT },
   ] },
-  { id: 'palpation', title: 'Palpation', icon: Hand, cols: 'sm:grid-cols-2 lg:grid-cols-5', fields: [
+  { id: 'palpation', title: 'Palpation', icon: Hand, cols: 'sm:grid-cols-2 xl:grid-cols-3', fields: [
     { key: 'muscleTone', label: 'Muscle Tone', type: 'list' },
     { key: 'palpationSwelling', label: 'Swelling', type: 'list' },
     { key: 'tenderness', label: 'Tenderness', type: 'list' },
     { key: 'crepitus', label: 'Crepitus', type: 'list' },
     { key: 'endFeel', label: 'End Feel', type: 'list' },
   ] },
-  { id: 'examination', title: 'Examination', icon: Stethoscope, cols: 'md:grid-cols-[200px_minmax(0,1fr)]', fields: [
-    { key: 'spasm', label: 'Spasm', type: 'choice', options: NORMAL },
+  { id: 'examination', title: 'Examination', icon: Stethoscope, cols: 'lg:grid-cols-[200px_minmax(0,1fr)]', fields: [
+    { key: 'spasm', label: 'Spasm', type: 'choice', options: PRESENT },
     { key: 'rom', label: 'ROM (Range of Motion)', type: 'text' },
     { key: 'musclePower', label: 'Muscle Power', type: 'power', wide: true },
   ] },
-  { id: 'special', title: 'Special Tests', icon: FlaskConical, cols: 'sm:grid-cols-2 lg:grid-cols-5', fields: [
-    { key: 'slr', label: 'SLR', type: 'choice', options: POSITIVE },
-    { key: 'faber', label: "FABER's Test", type: 'choice', options: PRESENT },
-    { key: 'speed', label: 'Speed Test', type: 'choice', options: PRESENT },
-    { key: 'apprehension', label: 'Apprehension', type: 'choice', options: PRESENT },
-    { key: 'emptyCan', label: 'Empty Can Test', type: 'choice', options: PRESENT },
+  { id: 'special', title: 'Special Tests', icon: FlaskConical, cols: 'grid-cols-1', fields: [
+    { key: 'specialTests', label: 'Tests', type: 'tests' },
   ] },
 ];
 
+// SLR reads Positive / Negative; every other test (the clinic's own included) Present / Absent.
+const testResults = (name) => (name === 'SLR' ? POSITIVE : PRESENT);
+// Visits saved before the Tests list kept each test under its own key.
+const OLD_TESTS = [['slr', 'SLR'], ['faber', "FABER's Test"], ['speed', 'Speed Test'], ['apprehension', 'Apprehension'], ['emptyCan', 'Empty Can Test']];
+export const testsOf = (d) => {
+  if (!d) return [];
+  if (Array.isArray(d.specialTests)) return d.specialTests.filter((t) => t && filled(t.test));
+  return OLD_TESTS.filter(([k]) => filled(d[k])).map(([k, test]) => ({ test, result: d[k] }));
+};
+
 const filled = (v) => v !== undefined && v !== null && String(v).trim() !== '';
-const fieldFilled = (f, d) => (f.type === 'power' ? LIMBS.some(([k]) => filled(d[k])) : filled(d[f.key]));
-export const assessmentCount = (d) => (d ? ASSESSMENT_SECTIONS.reduce((n, s) => n + s.fields.filter((f) => fieldFilled(f, d)).length, 0) : 0);
+const fieldCount = (f, d) => {
+  if (f.type === 'power') return LIMBS.some(([k]) => filled(d[k])) ? 1 : 0;
+  if (f.type === 'tests') return testsOf(d).length;
+  return filled(d[f.key]) ? 1 : 0;
+};
+const sectionCount = (s, d) => s.fields.reduce((n, f) => n + fieldCount(f, d), 0);
+export const assessmentCount = (d) => (d ? ASSESSMENT_SECTIONS.reduce((n, s) => n + sectionCount(s, d), 0) : 0);
 // Drop empty values so an untouched form saves nothing.
-export const cleanAssessment = (d) => Object.fromEntries(Object.entries(d || {}).filter(([, v]) => filled(v)).map(([k, v]) => [k, String(v).trim()]));
+export const cleanAssessment = (d) => {
+  const out = {};
+  Object.entries(d || {}).forEach(([k, v]) => {
+    if (Array.isArray(v)) {
+      const rows = v.filter((t) => t && filled(t.test)).map((t) => ({ test: String(t.test).trim(), result: filled(t.result) ? String(t.result).trim() : '' }));
+      if (rows.length) out[k] = rows;
+    } else if (filled(v)) out[k] = String(v).trim();
+  });
+  return out;
+};
 
 // Radio buttons drawn as a small segmented control. Clicking the chosen one again clears it.
-function Choice({ label, value, options, onChange }) {
+function Choice({ label, value, options, onChange, hideLabel }) {
   return (
     <div>
-      <span className="label">{label}</span>
+      {!hideLabel && <span className="label">{label}</span>}
       <div role="radiogroup" aria-label={label} className="input flex items-stretch gap-0.5 !p-0.5">
         {options.map((o) => {
           const on = value === o;
@@ -102,10 +123,19 @@ function useAssessmentOptions() {
   return { byField, add, rename, remove };
 }
 
+const NAV_BTN = 'grid h-8 w-8 place-items-center rounded-full bg-brand-600 text-white shadow-sm transition hover:bg-brand-700 hover:shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-ink-100 disabled:text-ink-300 disabled:shadow-none';
+
 export default function AssessmentForm({ data, setData }) {
   const toast = useToast();
   const opts = useAssessmentOptions();
+  const [tab, setTab] = useState(ASSESSMENT_SECTIONS[0].id);
   const set = (k, v) => setData((cur) => ({ ...cur, [k]: v }));
+  // Setting the tests also drops the older one-key-per-test values, now carried in the list.
+  const setTests = (next) => setData((cur) => {
+    const rest = { ...cur };
+    OLD_TESTS.forEach(([k]) => delete rest[k]);
+    return { ...rest, specialTests: typeof next === 'function' ? next(testsOf(cur)) : next };
+  });
 
   const renderField = (f) => {
     if (f.type === 'text') {
@@ -119,7 +149,7 @@ export default function AssessmentForm({ data, setData }) {
     if (f.type === 'choice') return <Choice key={f.key} label={f.label} value={data[f.key] || ''} options={f.options} onChange={(v) => set(f.key, v)} />;
     if (f.type === 'power') {
       return (
-        <div key={f.key} className={f.wide ? 'md:col-span-2' : ''}>
+        <div key={f.key} className={f.wide ? 'lg:col-span-2' : ''}>
           <span className="label">{f.label}</span>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {LIMBS.map(([k, l]) => (
@@ -129,6 +159,57 @@ export default function AssessmentForm({ data, setData }) {
               </label>
             ))}
           </div>
+        </div>
+      );
+    }
+    if (f.type === 'tests') {
+      const tests = testsOf(data);
+      const names = tests.map((t) => t.test);
+      const options = (opts.byField[f.key] || []).map((o) => ({ value: o.Label, label: o.Label, custom: true, id: o.OptionId }));
+      names.forEach((n) => { if (!options.some((o) => o.value === n)) options.push({ value: n, label: n }); });
+      return (
+        <div key={f.key} className="grid items-start gap-x-4 gap-y-3 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+          <div className="min-w-0">
+            <span className="label">{f.label}</span>
+            <CreatableSelect multiple aria-label={f.label} value={names} options={options} placeholder="Pick one or more tests…" allowClear
+              onChange={(next) => setTests((cur) => next.map((n) => cur.find((t) => t.test === n) || { test: n, result: '' }))}
+              onAdd={async (t) => {
+                const o = await opts.add(f.key, t);
+                setTests((cur) => (cur.some((x) => x.test === o.Label) ? cur : [...cur, { test: o.Label, result: '' }]));
+                toast(`Added "${o.Label}" to ${f.label}`);
+              }}
+              onEdit={async (o, t) => {
+                const n = await opts.rename(o.id, t);
+                if (names.includes(o.label)) setTests((cur) => cur.map((x) => (x.test === o.label ? { ...x, test: n.Label } : x)));
+              }}
+              onDelete={async (o) => {
+                if (!window.confirm(`Remove "${o.label}" from the ${f.label} list?`)) return;
+                try {
+                  await opts.remove(o.id);
+                  if (names.includes(o.label)) setTests((cur) => cur.filter((x) => x.test !== o.label));
+                } catch (e) { toast(errMsg(e), 'error'); }
+              }} />
+          </div>
+          {tests.length > 0 && (
+            <div className="min-w-0">
+              <span className="label">Results</span>
+              {/* Two columns of tests; each: name, its result, then × to take it off. */}
+              <div className="grid gap-x-6 gap-y-1.5 2xl:grid-cols-2">
+                {tests.map((t) => (
+                  <div key={t.test} className="grid grid-cols-[minmax(0,9rem)_minmax(0,14rem)_1.25rem] items-center gap-2">
+                    <span className="truncate text-sm font-medium text-ink-800" title={t.test}>{t.test}</span>
+                    <Choice hideLabel label={t.test} value={t.result || ''} options={testResults(t.test)}
+                      onChange={(v) => setTests((cur) => cur.map((x) => (x.test === t.test ? { ...x, result: v } : x)))} />
+                    <button type="button" aria-label={`Remove ${t.test}`} title="Remove this test"
+                      onClick={() => setTests((cur) => cur.filter((x) => x.test !== t.test))}
+                      className="grid h-5 w-5 place-items-center rounded text-ink-400 hover:bg-red-50 hover:text-red-600">
+                      <X size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       );
     }
@@ -152,44 +233,123 @@ export default function AssessmentForm({ data, setData }) {
     );
   };
 
+  // One section at a time: tabs down the left (across the top on phones), its fields on the right.
+  const s = ASSESSMENT_SECTIONS.find((x) => x.id === tab) || ASSESSMENT_SECTIONS[0];
+  const at = ASSESSMENT_SECTIONS.indexOf(s);
+  const last = ASSESSMENT_SECTIONS.length - 1;
+  const onTabKey = (e) => {
+    const i = ASSESSMENT_SECTIONS.findIndex((x) => x.id === s.id);
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = ASSESSMENT_SECTIONS[(i + step + ASSESSMENT_SECTIONS.length) % ASSESSMENT_SECTIONS.length];
+    setTab(next.id);
+    e.currentTarget.parentElement.querySelector(`[data-tab="${next.id}"]`)?.focus();
+  };
   return (
-    <div className="space-y-3">
-      {ASSESSMENT_SECTIONS.map((s) => {
-        const n = s.fields.filter((f) => fieldFilled(f, data)).length;
-        return (
-          <section key={s.id} className="rounded-lg border border-ink-200">
-            <h4 className="flex items-center gap-1.5 rounded-t-lg border-b border-ink-200 bg-brand-50 px-3 py-1.5 text-sm font-semibold text-brand-800">
-              <s.icon size={15} /> {s.title}
-              {n > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-[10px] leading-4 text-white">{n}</span>}
-            </h4>
-            <div className={`grid items-start gap-x-4 gap-y-3 p-3 ${s.cols}`}>{s.fields.map(renderField)}</div>
-          </section>
-        );
-      })}
+    <div className="flex flex-col rounded-lg border border-ink-200 md:flex-row">
+      <div role="tablist" aria-label="Assessment sections" aria-orientation="vertical"
+        className="flex shrink-0 gap-1 overflow-x-auto border-b border-ink-200 bg-ink-50/60 p-1.5 md:w-52 md:flex-col md:overflow-visible md:border-b-0 md:border-r md:rounded-l-lg">
+        {ASSESSMENT_SECTIONS.map((x) => {
+          const n = sectionCount(x, data);
+          const on = x.id === s.id;
+          return (
+            <button key={x.id} type="button" role="tab" data-tab={x.id} aria-selected={on} aria-controls={`assess-${x.id}`}
+              tabIndex={on ? 0 : -1} onClick={() => setTab(x.id)} onKeyDown={onTabKey}
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors ${on ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-700 hover:bg-brand-50 hover:text-brand-800'}`}>
+              <x.icon size={15} className="shrink-0" />
+              <span className="flex-1">{x.title}</span>
+              {n > 0 && <span className={`rounded-full px-1.5 text-[10px] leading-4 ${on ? 'bg-white text-brand-700' : 'bg-brand-600 text-white'}`}>{n}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <section id={`assess-${s.id}`} role="tabpanel" aria-label={s.title} className="min-w-0 flex-1">
+        <h4 className="flex items-center gap-1.5 border-b border-ink-200 bg-brand-50 px-3 py-1.5 text-sm font-semibold text-brand-800">
+          <s.icon size={15} /> {s.title}
+        </h4>
+        <div className={`grid items-start gap-x-4 gap-y-3 p-3 ${s.cols}`}>{s.fields.map(renderField)}</div>
+      </section>
+      {/* Previous / next section: round arrows with a dot per section between them, down the right edge. */}
+      <div className="flex shrink-0 items-center justify-center gap-3 border-t border-ink-200 bg-gradient-to-b from-brand-50/70 to-white p-2 md:w-12 md:flex-col md:justify-between md:rounded-r-lg md:border-l md:border-t-0 md:py-3">
+        <button type="button" aria-label="Previous section" title={at > 0 ? `Previous: ${ASSESSMENT_SECTIONS[at - 1].title}` : ''} disabled={at === 0}
+          onClick={() => setTab(ASSESSMENT_SECTIONS[at - 1].id)} className={NAV_BTN}>
+          <ChevronUp size={17} strokeWidth={2.5} />
+        </button>
+        <div className="flex items-center gap-2 md:flex-col">
+          <div className="flex items-center gap-1.5 md:flex-col">
+            {ASSESSMENT_SECTIONS.map((x, i) => (
+              <button key={x.id} type="button" aria-label={`Go to ${x.title}`} title={x.title} onClick={() => setTab(x.id)}
+                className={`rounded-full transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${i === at ? 'h-1.5 w-5 bg-brand-600 md:h-5 md:w-1.5' : 'h-1.5 w-1.5 bg-ink-300 hover:bg-brand-400'}`} />
+            ))}
+          </div>
+          <span className="text-[10px] font-semibold tabular-nums text-brand-700">{at + 1}/{last + 1}</span>
+        </div>
+        <button type="button" aria-label="Next section" title={at < last ? `Next: ${ASSESSMENT_SECTIONS[at + 1].title}` : ''} disabled={at === last}
+          onClick={() => setTab(ASSESSMENT_SECTIONS[at + 1].id)} className={NAV_BTN}>
+          <ChevronDown size={17} strokeWidth={2.5} />
+        </button>
+      </div>
     </div>
   );
 }
 
-// Read-only view for Patient History: only what was filled in, under the same headings.
+// Typed text with its blank lines and stray spaces tidied, so it lines up under its label.
+const tidy = (v) => String(v).split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+const RESULT_TONE = { Positive: 'bg-red-50 text-red-700 ring-red-200', Present: 'bg-amber-50 text-amber-800 ring-amber-200', Negative: 'bg-emerald-50 text-emerald-700 ring-emerald-200', Absent: 'bg-emerald-50 text-emerald-700 ring-emerald-200' };
+const Result = ({ v }) => (filled(v)
+  ? <span className={`inline-block rounded-full px-2 py-px text-11 font-semibold ring-1 ring-inset ${RESULT_TONE[v] || 'bg-ink-50 text-ink-700 ring-ink-200'}`}>{v}</span>
+  : <span className="text-ink-400">—</span>);
+
+// Read-only view (Patient History, Patient Summary, the printed summary): only what was filled in,
+// one card per section with labels in one column and values in the next, so everything lines up.
 export function AssessmentSummary({ data }) {
   if (!data || assessmentCount(data) === 0) return null;
+  const value = (f) => {
+    if (f.type === 'power') {
+      return (
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 print:grid-cols-2">
+          {LIMBS.map(([k, l]) => (
+            <div key={k} className="rounded-md border border-ink-200 px-2 py-1 text-center">
+              <div className="text-[10px] uppercase tracking-wide text-ink-500">{l}</div>
+              <div className="font-semibold text-ink-900">{filled(data[k]) ? data[k] : '—'}</div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    if (f.type === 'tests') {
+      return (
+        <table className="w-full text-13">
+          <tbody>
+            {testsOf(data).map((t) => (
+              <tr key={t.test} className="border-b border-ink-100 last:border-0">
+                <td className="py-1 pr-3 text-ink-800">{t.test}</td>
+                <td className="w-24 py-1 text-right"><Result v={t.result} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
+    if (f.type === 'choice') return <Result v={data[f.key]} />;
+    return <span className="whitespace-pre-wrap text-ink-900">{tidy(data[f.key])}</span>;
+  };
   return (
-    <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+    <div className="grid items-start gap-3 md:grid-cols-2 print:grid-cols-2 print:gap-2">
       {ASSESSMENT_SECTIONS.map((s) => {
-        const rows = s.fields.filter((f) => fieldFilled(f, data));
+        const rows = s.fields.filter((f) => fieldCount(f, data) > 0);
         if (!rows.length) return null;
         return (
-          <div key={s.id} className="min-w-0">
-            <div className="mb-0.5 text-11 font-bold uppercase tracking-wide text-brand-700">{s.title}</div>
-            <dl className="space-y-0.5 text-13 text-ink-700">
+          <div key={s.id} className="min-w-0 break-inside-avoid overflow-hidden rounded-lg border border-ink-200">
+            <div className="flex items-center gap-1.5 border-b border-ink-200 bg-ink-50 px-3 py-1 text-11 font-bold uppercase tracking-wider text-brand-800">
+              <s.icon size={13} className="shrink-0" /> {s.title}
+            </div>
+            <dl className="divide-y divide-ink-100 text-13">
               {rows.map((f) => (
-                <div key={f.key} className="flex gap-1.5">
-                  <dt className="shrink-0 font-semibold text-ink-800">{f.label}:</dt>
-                  <dd className="min-w-0 whitespace-pre-wrap">
-                    {f.type === 'power'
-                      ? LIMBS.filter(([k]) => filled(data[k])).map(([k, l]) => `${l} ${data[k]}`).join(' · ')
-                      : data[f.key]}
-                  </dd>
+                <div key={f.key} className={`grid gap-x-3 gap-y-1 px-3 py-1.5 ${f.type === 'power' || f.type === 'tests' ? '' : 'grid-cols-[minmax(7rem,38%)_minmax(0,1fr)]'}`}>
+                  {f.type !== 'tests' && <dt className="font-medium text-ink-500">{f.label}</dt>}
+                  <dd className="min-w-0">{value(f)}</dd>
                 </div>
               ))}
             </dl>

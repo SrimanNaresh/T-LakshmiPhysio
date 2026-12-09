@@ -44,6 +44,13 @@ ALTER TABLE ClinicMaster ADD
     WhatsAppOwner      NVARCHAR(10) NULL,
     WhatsAppVerifiedAt DATETIME     NULL;
 
+-- Letterhead details for printed sheets.
+IF COL_LENGTH('ClinicMaster', 'Qualification') IS NULL
+ALTER TABLE ClinicMaster ADD
+    Qualification NVARCHAR(100) NULL,
+    Designation   NVARCHAR(150) NULL,
+    RegdNo        NVARCHAR(50)  NULL;
+
 IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='Validity' AND xtype='U')
 CREATE TABLE Validity (
     ValidityId  INT IDENTITY(1,1) PRIMARY KEY,

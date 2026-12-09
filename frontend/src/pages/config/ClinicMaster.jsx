@@ -118,11 +118,14 @@ export default function ClinicMaster() {
 
   return (
     <div className="w-full">
-      <PageHeader title="Clinic Profile" subtitle="Shown on the login page, sidebar and printed bills" />
+      <PageHeader title="Clinic Profile" subtitle="Shown on the login page, sidebar, printed bills and the printed letterhead" />
       <Card>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Field label="Clinic Name" required><Input value={f.ClinicName || ''} onChange={set('ClinicName')} /></Field>
-          <Field label="Doctor Name"><Input value={f.DoctorName || ''} onChange={set('DoctorName')} /></Field>
+          <Field label="Doctor Name"><Input value={f.DoctorName || ''} onChange={set('DoctorName')} placeholder="e.g. S. Soundar" /></Field>
+          <Field label="Qualification"><Input value={f.Qualification || ''} onChange={set('Qualification')} placeholder="e.g. MPT." /></Field>
+          <Field label="Designation"><Input value={f.Designation || ''} onChange={set('Designation')} placeholder="e.g. Consultant Physiotherapist" /></Field>
+          <Field label="Regd. No."><Input value={f.RegdNo || ''} onChange={set('RegdNo')} placeholder="e.g. 011901/08" /></Field>
           <Field label="Email ID"><Input type="email" value={f.EmailId || ''} onChange={set('EmailId')} /></Field>
           <Field label="Contact No"><Input value={f.ContactNo || ''} onChange={set('ContactNo')} /></Field>
           <Field label="App Name"><Input value={f.AppName || ''} onChange={set('AppName')} /></Field>

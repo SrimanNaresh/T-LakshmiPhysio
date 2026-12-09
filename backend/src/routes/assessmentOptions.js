@@ -6,7 +6,7 @@ import { query, h, bad } from '../db/query.js';
 
 const router = Router();
 
-// Field key -> starting entries (added once, when the table is first created; the clinic can change them).
+// Field key -> starting entries (added once, when the list is first set up; the clinic can change them).
 export const ASSESSMENT_FIELDS = {
   build: ['Average', 'Thin', 'Obese', 'Ectomorph', 'Mesomorph', 'Endomorph'],
   deformity: ['None', 'Kyphosis', 'Scoliosis', 'Lordosis', 'Genu varum', 'Genu valgum', 'Flat foot'],
@@ -15,12 +15,18 @@ export const ASSESSMENT_FIELDS = {
   tenderness: ['Absent', 'Grade I', 'Grade II', 'Grade III', 'Grade IV'],
   crepitus: ['Absent', 'Present', 'Fine', 'Coarse'],
   endFeel: ['Normal', 'Hard', 'Soft', 'Firm', 'Empty', 'Springy block', 'Muscle spasm'],
+  specialTests: ['SLR', "FABER's Test", 'Speed Test', 'Apprehension', 'Empty Can Test'],
 };
 
-const seedSql = Object.entries(ASSESSMENT_FIELDS)
-  .flatMap(([f, labels]) => labels.map((l, i) => `(N'${f}', N'${l.replace(/'/g, "''")}', ${i + 1})`)).join(',\n      ');
+const q = (t) => `N'${t.replace(/'/g, "''")}'`;
+// A list gets its starting entries only while it has never had any (so a list added later is filled in
+// on an existing database too, and entries the clinic deleted never come back).
+const seedSql = Object.entries(ASSESSMENT_FIELDS).map(([f, labels]) => `
+    IF NOT EXISTS (SELECT 1 FROM AssessmentOption WHERE Field=${q(f)})
+      INSERT INTO AssessmentOption (Field, Label, SortOrder) VALUES
+      ${labels.map((l, i) => `(${q(f)}, ${q(l)}, ${i + 1})`).join(', ')};`).join('');
 
-// Creates the option table (with the starting entries) and the Visit.AssessmentData column if missing.
+// Creates the option table, fills in the starting entries of each list and the Visit.AssessmentData column if missing.
 // Runs once per server start; the server does not run initDb on its own.
 // Also run by initDb, so a fresh database gets the same table and starting entries.
 export const ASSESSMENT_SCHEMA_SQL = `
@@ -36,9 +42,8 @@ export const ASSESSMENT_SCHEMA_SQL = `
           CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
           UpdatedAt DATETIME NULL
       );
-      INSERT INTO AssessmentOption (Field, Label, SortOrder) VALUES
-      ${seedSql};
     END
+    ${seedSql}
     IF COL_LENGTH('Visit', 'AssessmentData') IS NULL
       ALTER TABLE Visit ADD AssessmentData NVARCHAR(MAX) NULL;`;
 

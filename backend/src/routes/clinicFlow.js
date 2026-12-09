@@ -164,6 +164,25 @@ router.post('/follow-up-options', h(async (req, res) => {
   res.json(row);
 }));
 
+// Rename an entry; the new name may change its number of days too.
+router.put('/follow-up-options/:id', h(async (req, res) => {
+  const b = req.body || {};
+  const id = Number(req.params.id);
+  const label = String(b.Label || '').trim();
+  const days = Math.round(Number(b.Days));
+  if (!label) throw bad('Name is required');
+  if (label.length > 60) throw bad('Name is too long');
+  if (!Number.isFinite(days) || days < 1 || days > 365) throw bad('Days must be between 1 and 365');
+  await ensureFollowUpOptionTable();
+  const [cur] = await query('SELECT OptionId, Kind FROM FollowUpOption WHERE OptionId=@id', { id });
+  if (!cur) throw bad('Entry not found', 404);
+  const [dup] = await query('SELECT 1 AS x FROM FollowUpOption WHERE Kind=@k AND Days=@d AND OptionId<>@id', { k: cur.Kind, d: days, id });
+  if (dup) throw bad('That number of days is already in the list');
+  const [row] = await query(`UPDATE FollowUpOption SET Label=@l, Days=@d
+    OUTPUT INSERTED.OptionId, INSERTED.Kind, INSERTED.Label, INSERTED.Days WHERE OptionId=@id`, { l: label, d: days, id });
+  res.json(row);
+}));
+
 router.delete('/follow-up-options/:id', h(async (req, res) => {
   await ensureFollowUpOptionTable();
   await query('DELETE FROM FollowUpOption WHERE OptionId=@id', { id: Number(req.params.id) });
