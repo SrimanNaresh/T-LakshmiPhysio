@@ -14,31 +14,31 @@ const POSITIVE = ['Positive', 'Negative'];
 export const LIMBS = [['mpRtUpper', '(Rt) Upper limb'], ['mpLtUpper', '(Lt) Upper limb'], ['mpRtLower', '(Rt) Lower limb'], ['mpLtLower', '(Lt) Lower limb']];
 
 export const ASSESSMENT_SECTIONS = [
-  { id: 'history', title: 'History & Complaints', icon: ClipboardList, cols: 'lg:grid-cols-3', fields: [
+  { id: 'history', short: 'History', title: 'History & Complaints', icon: ClipboardList, cols: 'lg:grid-cols-3', fields: [
     { key: 'presentHistory', label: 'Present Medical History', type: 'text' },
     { key: 'pastHistory', label: 'Past Medical History', type: 'text' },
     { key: 'chiefComplaints', label: 'Chief Complaints', type: 'text' },
   ] },
-  { id: 'observation', title: 'Observation', icon: Eye, cols: 'sm:grid-cols-2 xl:grid-cols-3', fields: [
+  { id: 'observation', short: 'Observe', title: 'Observation', icon: Eye, cols: 'sm:grid-cols-2 xl:grid-cols-3', fields: [
     { key: 'build', label: 'Build', type: 'list' },
     { key: 'posture', label: 'Posture', type: 'choice', options: NORMAL },
     { key: 'gait', label: 'Gait', type: 'choice', options: NORMAL },
     { key: 'deformity', label: 'Deformity', type: 'list' },
     { key: 'swelling', label: 'Swelling', type: 'choice', options: PRESENT },
   ] },
-  { id: 'palpation', title: 'Palpation', icon: Hand, cols: 'sm:grid-cols-2 xl:grid-cols-3', fields: [
+  { id: 'palpation', short: 'Palpate', title: 'Palpation', icon: Hand, cols: 'sm:grid-cols-2 xl:grid-cols-3', fields: [
     { key: 'muscleTone', label: 'Muscle Tone', type: 'list' },
     { key: 'palpationSwelling', label: 'Swelling', type: 'list' },
     { key: 'tenderness', label: 'Tenderness', type: 'list' },
     { key: 'crepitus', label: 'Crepitus', type: 'list' },
     { key: 'endFeel', label: 'End Feel', type: 'list' },
   ] },
-  { id: 'examination', title: 'Examination', icon: Stethoscope, cols: 'lg:grid-cols-[200px_minmax(0,1fr)]', fields: [
+  { id: 'examination', short: 'Exam', title: 'Examination', icon: Stethoscope, cols: 'lg:grid-cols-[200px_minmax(0,1fr)]', fields: [
     { key: 'spasm', label: 'Spasm', type: 'choice', options: PRESENT },
     { key: 'rom', label: 'ROM (Range of Motion)', type: 'text' },
     { key: 'musclePower', label: 'Muscle Power', type: 'power', wide: true },
   ] },
-  { id: 'special', title: 'Special Tests', icon: FlaskConical, cols: 'grid-cols-1', fields: [
+  { id: 'special', short: 'Tests', title: 'Special Tests', icon: FlaskConical, cols: 'grid-cols-1', fields: [
     { key: 'specialTests', label: 'Tests', type: 'tests' },
   ] },
 ];
@@ -83,8 +83,8 @@ function Choice({ label, value, options, onChange, hideLabel }) {
           const on = value === o;
           return (
             <button key={o} type="button" role="radio" aria-checked={on} onClick={() => onChange(on ? '' : o)}
-              className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0 font-medium transition-colors ${on ? 'bg-brand-600 text-white' : 'text-ink-600 hover:bg-ink-50'}`}>
-              <span className={`grid h-3.5 w-3.5 place-items-center rounded-full border ${on ? 'border-white' : 'border-ink-300'}`}>
+              className={`flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1 py-0 font-medium sm:gap-1.5 sm:px-2 transition-colors ${on ? 'bg-brand-600 text-white' : 'text-ink-600 hover:bg-ink-50'}`}>
+              <span className={`grid h-3.5 w-3.5 shrink-0 place-items-center rounded-full border ${on ? 'border-white' : 'border-ink-300'}`}>
                 {on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
               </span>
               {o}
@@ -196,7 +196,7 @@ export default function AssessmentForm({ data, setData }) {
               {/* Two columns of tests; each: name, its result, then × to take it off. */}
               <div className="grid gap-x-6 gap-y-1.5 2xl:grid-cols-2">
                 {tests.map((t) => (
-                  <div key={t.test} className="grid grid-cols-[minmax(0,9rem)_minmax(0,14rem)_1.25rem] items-center gap-2">
+                  <div key={t.test} className="grid grid-cols-[minmax(0,1fr)_minmax(0,10.5rem)_1.25rem] items-center gap-1.5 sm:grid-cols-[minmax(0,9rem)_minmax(0,14rem)_1.25rem] sm:gap-2">
                     <span className="truncate text-sm font-medium text-ink-800" title={t.test}>{t.test}</span>
                     <Choice hideLabel label={t.test} value={t.result || ''} options={testResults(t.test)}
                       onChange={(v) => setTests((cur) => cur.map((x) => (x.test === t.test ? { ...x, result: v } : x)))} />
@@ -249,17 +249,19 @@ export default function AssessmentForm({ data, setData }) {
   return (
     <div className="flex flex-col rounded-lg border border-ink-200 md:flex-row">
       <div role="tablist" aria-label="Assessment sections" aria-orientation="vertical"
-        className="flex shrink-0 gap-1 overflow-x-auto border-b border-ink-200 bg-ink-50/60 p-1.5 md:w-52 md:flex-col md:overflow-visible md:border-b-0 md:border-r md:rounded-l-lg">
+        className="grid shrink-0 grid-cols-5 gap-1 border-b border-ink-200 bg-ink-50/60 p-1 sm:flex sm:overflow-x-auto sm:p-1.5 md:w-52 md:flex-col md:overflow-visible md:border-b-0 md:border-r md:rounded-l-lg">
         {ASSESSMENT_SECTIONS.map((x) => {
           const n = sectionCount(x, data);
           const on = x.id === s.id;
           return (
             <button key={x.id} type="button" role="tab" data-tab={x.id} aria-selected={on} aria-controls={`assess-${x.id}`}
               tabIndex={on ? 0 : -1} onClick={() => setTab(x.id)} onKeyDown={onTabKey}
-              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors ${on ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-700 hover:bg-brand-50 hover:text-brand-800'}`}>
+              title={x.title}
+              className={`relative flex min-w-0 flex-col items-center gap-0.5 rounded-md px-0.5 py-1.5 text-center font-medium transition-colors sm:shrink-0 sm:flex-row sm:gap-2 sm:whitespace-nowrap sm:px-2.5 sm:py-2 sm:text-left sm:text-sm ${on ? 'bg-brand-600 text-white shadow-sm' : 'text-ink-700 hover:bg-brand-50 hover:text-brand-800'}`}>
               <x.icon size={15} className="shrink-0" />
-              <span className="flex-1">{x.title}</span>
-              {n > 0 && <span className={`rounded-full px-1.5 text-[10px] leading-4 ${on ? 'bg-white text-brand-700' : 'bg-brand-600 text-white'}`}>{n}</span>}
+              <span className="w-full truncate text-[10px] sm:hidden">{x.short}</span>
+              <span className="hidden flex-1 sm:inline">{x.title}</span>
+              {n > 0 && <span className={`absolute right-0.5 top-0.5 rounded-full px-1 text-[9px] leading-[14px] sm:static sm:px-1.5 sm:text-[10px] sm:leading-4 ${on ? 'bg-white text-brand-700' : 'bg-brand-600 text-white'}`}>{n}</span>}
             </button>
           );
         })}

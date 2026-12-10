@@ -199,6 +199,7 @@ function ExamineForm({ booking, onBack, onSaved }) {
   const [masters, setMasters] = useState([]);
   const [history, setHistory] = useState([]); // earlier visits of this patient, newest first
   const [showHistory, setShowHistory] = useState(false);
+  const [moreInfo, setMoreInfo] = useState(false);
   const [f, setF] = useState({ AssessmentNotes: '', DoctorFee: booking.DoctorFee ?? '' });
   const [ad, setAd] = useState({}); // structured Assessment Notes (Visit.AssessmentData)
   const [plan, setPlan] = useState(() => { const p = { repeat: 'once', span: 7, start: today() }; return { ...p, dates: planDates(p) }; });
@@ -266,24 +267,12 @@ function ExamineForm({ booking, onBack, onSaved }) {
     } catch (e) { toast(errMsg(e), 'error'); } finally { setBusy(false); }
   };
 
-  return (
-    <div className="form-compact w-full">
-      <PageHeader title={editing ? 'Edit Patient Assessment' : 'Patient Assessment'} actions={(
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" icon={History} disabled={history.length === 0} onClick={() => setShowHistory(true)}
-            title={history.length ? 'Earlier visits of this patient' : 'First visit — no history yet'}>
-            Patient History{history.length > 0 && ` (${history.length})`}
-          </Button>
-          <Button variant="secondary" icon={ArrowLeft} onClick={onBack}>Back to list</Button>
-        </div>
-      )} />
-      <Modal open={showHistory} width="max-w-4xl" onClose={() => setShowHistory(false)}
-        title={`Patient History — ${booking.PatientName} (${booking.PatientCode}) · ${history.length} earlier ${history.length === 1 ? 'visit' : 'visits'}`}>
-        <PatientImageNotes patientId={booking.PatientId} />
-        <VisitTimeline visits={history} />
-      </Modal>
-      {/* Patient details on one line (wraps only on narrow screens). */}
-      <div className="mb-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-lg border border-brand-200 bg-brand-50 px-4 py-1.5 text-sm leading-tight">
+  // Patient details. Wider screens: one line under the header. Phones: inside the header card,
+  // ID, Name and Mobile in one row with the rest behind a toggle.
+  const patientStrip = (inHeader) => (
+    <div className={inHeader
+      ? 'mb-2 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 rounded-lg border border-brand-100 bg-brand-50 py-1.5 pl-3 pr-1.5 text-sm leading-tight sm:hidden'
+      : 'mb-3 hidden flex-wrap items-baseline gap-x-5 gap-y-1 rounded-lg border border-brand-200 bg-brand-50 px-4 py-1.5 text-sm leading-tight sm:flex'}>
         {[
           ['Patient ID', <span className="font-mono font-semibold text-brand-800">{booking.PatientCode}</span>],
           ['Name', <span className="font-medium">{booking.PatientName}</span>],
@@ -292,10 +281,47 @@ function ExamineForm({ booking, onBack, onSaved }) {
           ['Doctor', booking.DoctorName || '—'],
           ['Status', <Badge color={STATUS_COLOR[booking.Status]}>{booking.Status === 'Confirmed' ? 'Waiting' : booking.Status}</Badge>],
           ...(booking.Notes ? [['Reason', booking.Notes]] : []),
-        ].map(([label, value]) => (
-          <span key={label} className={label === 'Reason' ? 'min-w-0' : 'whitespace-nowrap'}><span className="text-[11px] text-ink-500">{label}: </span>{value}</span>
-        ))}
-      </div>
+        ].map(([label, value]) => {
+          const extra = !['Patient ID', 'Name', 'Mobile No'].includes(label);
+          return (
+          <div key={label} className={`min-w-0 ${label === 'Reason' ? 'col-span-4' : label === 'Status' ? 'col-span-2 sm:whitespace-nowrap' : 'sm:whitespace-nowrap'} ${extra ? `order-1 sm:order-none ${moreInfo ? '' : 'hidden sm:block'}` : ''}`}>
+            <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-400 sm:inline sm:text-[11px] sm:font-normal sm:normal-case sm:tracking-normal sm:text-ink-500">{label}<span className="hidden sm:inline">: </span></span>
+            <span className={`mt-0.5 block font-medium text-ink-900 sm:mt-0 sm:inline sm:font-normal ${label === 'Reason' ? '' : 'truncate'}`}>{value}</span>
+          </div>
+          );
+        })}
+        <button type="button" onClick={() => setMoreInfo((v) => !v)} aria-expanded={moreInfo}
+          aria-label={moreInfo ? 'Hide patient details' : 'Show more patient details'}
+          className="grid h-7 w-7 place-items-center rounded-full text-brand-700 hover:bg-brand-100 sm:hidden">
+          <ChevronDown size={18} className={`transition-transform ${moreInfo ? 'rotate-180' : ''}`} />
+        </button>
+    </div>
+  );
+
+  return (
+    <div className="form-compact w-full">
+      <PageHeader inlineActions title={editing ? 'Edit Patient Assessment' : 'Patient Assessment'} actions={(
+        // Phones: compact icon buttons beside the title. Wider screens: full labels.
+        <div className="flex gap-1.5 sm:flex-wrap sm:gap-2">
+          <Button variant="secondary" className="max-sm:!gap-1 max-sm:!px-2 [&>svg]:shrink-0" icon={History} disabled={history.length === 0} onClick={() => setShowHistory(true)}
+            aria-label="Patient History" title={history.length ? 'Earlier visits of this patient' : 'First visit — no history yet'}>
+            <span className="sm:hidden">{history.length > 0 && history.length}</span>
+            <span className="hidden sm:inline">Patient History{history.length > 0 && ` (${history.length})`}</span>
+          </Button>
+          <Button variant="secondary" className="max-sm:!px-2 [&>svg]:shrink-0" icon={ArrowLeft} onClick={onBack} aria-label="Back to list" title="Back to list">
+            <span className="hidden sm:inline">Back to list</span>
+          </Button>
+        </div>
+      )}>
+        {/* Phones: the patient strip sits inside this header card. */}
+        {patientStrip(true)}
+      </PageHeader>
+      <Modal open={showHistory} width="max-w-4xl" onClose={() => setShowHistory(false)}
+        title={`Patient History — ${booking.PatientName} (${booking.PatientCode}) · ${history.length} earlier ${history.length === 1 ? 'visit' : 'visits'}`}>
+        <PatientImageNotes patientId={booking.PatientId} />
+        <VisitTimeline visits={history} />
+      </Modal>
+      {patientStrip(false)}
       <Card>
         {loadingVisit && <div className="mb-3 text-xs text-ink-500">Loading the saved assessment…</div>}
         {/* One tab strip: body chart, notes, treatment & fees, follow-up. */}
@@ -303,21 +329,22 @@ function ExamineForm({ booking, onBack, onSaved }) {
           {/* Tabs stay on one line; on a phone the strip scrolls sideways instead of stacking. */}
           {/* Phones: all five tabs visible as a grid of buttons, two per row. Wider screens: one underlined tab strip. */}
           <div role="tablist" aria-label="Assessment" className="mb-3 sm:border-b sm:border-ink-200">
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-ink-100/70 p-1.5 sm:flex sm:gap-1 sm:rounded-none sm:bg-transparent sm:p-0">
+            <div className="grid grid-cols-5 gap-1 rounded-xl bg-ink-100/70 p-1 sm:flex sm:gap-1 sm:rounded-none sm:bg-transparent sm:p-0">
               {[
-                ['chart', 'Body Chart', SkeletonIcon, chartCount],
-                ['notes', 'Assessment Notes', FileText, assessmentCount(ad)],
-                ['master', 'Exercise / Modality', Layers, 0],
-                ['treatment', 'Fees & Follow-up', CalendarDays, plan.dates.length],
-                ['summary', 'Patient Summary', UserRound, 0],
-              ].map(([id, label, Icon, count]) => (
-                <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                  className={`flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-left text-13 font-semibold leading-tight transition-colors sm:-mb-px sm:shrink-0 sm:whitespace-nowrap sm:rounded-none sm:border-b-2 sm:px-3 sm:py-1.5 sm:text-sm ${tab === id
+                ['chart', 'Body Chart', 'Chart', SkeletonIcon, chartCount],
+                ['notes', 'Assessment Notes', 'Notes', FileText, assessmentCount(ad)],
+                ['master', 'Exercise / Modality', 'Exercise', Layers, 0],
+                ['treatment', 'Fees & Follow-up', 'Fees', CalendarDays, plan.dates.length],
+                ['summary', 'Patient Summary', 'Summary', UserRound, 0],
+              ].map(([id, label, short, Icon, count]) => (
+                <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} title={label}
+                  className={`relative flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-center font-semibold leading-tight transition-colors sm:-mb-px sm:shrink-0 sm:flex-row sm:gap-1.5 sm:whitespace-nowrap sm:rounded-none sm:border-b-2 sm:px-3 sm:py-1.5 sm:text-left sm:text-sm ${tab === id
                     ? 'bg-white text-brand-700 shadow-sm sm:border-brand-600 sm:bg-transparent sm:shadow-none'
                     : 'text-ink-500 hover:text-ink-800 sm:border-transparent'}`}>
                   {Icon && <Icon size={16} className="shrink-0" />}
-                  <span className="min-w-0">{label}</span>
-                  {count > 0 && <span className="ml-auto shrink-0 rounded-full bg-brand-600 px-1.5 text-[10px] leading-4 text-white sm:ml-0">{count}</span>}
+                  <span className="w-full truncate text-[10px] sm:hidden">{short}</span>
+                  <span className="hidden min-w-0 sm:inline">{label}</span>
+                  {count > 0 && <span className="absolute right-1 top-1 shrink-0 rounded-full bg-brand-600 px-1 text-[9px] leading-[14px] text-white sm:static sm:px-1.5 sm:text-[10px] sm:leading-4">{count}</span>}
                 </button>
               ))}
             </div>

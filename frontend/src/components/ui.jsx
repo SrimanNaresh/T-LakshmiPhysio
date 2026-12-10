@@ -36,14 +36,14 @@ export function ToastProvider({ children }) {
 
 /* ---------- Headers ---------- */
 // Section-coloured header: gradient icon badge, "Section › " path, title, subtitle, actions.
-export function CardHeader({ icon, title, subtitle, actions }) {
+export function CardHeader({ icon, title, subtitle, actions, inlineActions }) {
   const { pathname } = useLocation();
   const section = sectionOf(pathname);
   const { tone } = section;
   const Icon = icon || section.icon;
   const path = section.group !== title && section.group !== 'Dashboard' ? section.group : '';
   return (
-    <div className="relative mb-2.5 flex flex-col flex-wrap gap-2 border-b border-ink-100 pb-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className={`relative mb-2.5 flex gap-2 border-b border-ink-100 pb-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between ${inlineActions ? 'flex-row items-center justify-between' : 'flex-col flex-wrap'}`}>
       <span className={`pointer-events-none absolute -bottom-px left-0 h-0.5 w-14 rounded-full ${tone.bar}`} />
       <div className="flex min-w-0 shrink-0 items-center gap-2.5">
         {Icon && (
@@ -57,16 +57,17 @@ export function CardHeader({ icon, title, subtitle, actions }) {
           {subtitle && <p className="text-12 leading-snug text-ink-400">{subtitle}</p>}
         </div>
       </div>
-      {actions && <div className="flex flex-wrap justify-end gap-2">{actions}</div>}
+      {actions && <div className={`flex justify-end gap-2 ${inlineActions ? 'shrink-0' : 'flex-wrap'}`}>{actions}</div>}
     </div>
   );
 }
 
 // Top-of-screen header: a card holding the section header.
-export function PageHeader({ title, subtitle, actions, icon }) {
+export function PageHeader({ title, subtitle, actions, icon, children, inlineActions }) {
   return (
     <div className="card no-print mb-4 !pb-0.5">
-      <CardHeader icon={icon} title={title} subtitle={subtitle} actions={actions} />
+      <CardHeader icon={icon} title={title} subtitle={subtitle} actions={actions} inlineActions={inlineActions} />
+      {children}
     </div>
   );
 }

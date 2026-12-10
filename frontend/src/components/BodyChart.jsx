@@ -200,7 +200,7 @@ export function BodyChartPanel({ notes, setNotes, gender, onDone }) {
       {[['Male', '♂'], ['Female', '♀']].map(([s, sym]) => (
         <button key={s} type="button" onClick={() => setSex(s)} aria-pressed={sex === s}
           className={`flex-1 whitespace-nowrap rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors ${sex === s ? 'bg-white/15 text-white' : 'text-ink-300 hover:text-white'}`}>
-          <span className="mr-0.5">{sym}</span>{s}
+          <span className="sm:mr-0.5" aria-hidden="true">{sym}</span><span className="sr-only sm:not-sr-only">{s}</span>
         </button>
       ))}
     </div>
@@ -211,15 +211,15 @@ export function BodyChartPanel({ notes, setNotes, gender, onDone }) {
         {/* 3D view */}
         <div className="min-w-0">
           {/* compact controls on smaller screens */}
-          <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-ink-900 p-2 lg:hidden">
-            <select className="rounded-lg border border-white/10 bg-ink-800 px-2 py-1 text-xs text-white" value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Region">
+          <div className="mb-2 flex items-center gap-0.5 rounded-xl bg-ink-900 p-1.5 sm:flex-wrap sm:gap-2 sm:p-2 lg:hidden">
+            <select className="min-w-[84px] flex-1 rounded-lg border border-white/10 bg-ink-800 px-1 py-1 text-[11px] text-white sm:flex-none sm:px-2 sm:text-xs" value={region} onChange={(e) => setRegion(e.target.value)} aria-label="Region">
               {REGIONS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
-            <div className="flex">
-              {viewButtons.map(([v, l]) => <button key={v} type="button" onClick={() => goView(v)} aria-label={l} className="rounded-lg px-2 py-1 text-xs font-semibold text-ink-200 hover:bg-white/10">{v}</button>)}
+            <div className="flex shrink-0 items-center">
+              {viewButtons.map(([v, l]) => <button key={v} type="button" onClick={() => goView(v)} aria-label={l} className="rounded-lg px-1 py-1 text-[11px] font-semibold text-ink-200 hover:bg-white/10 sm:px-2 sm:text-xs">{v}</button>)}
               <IconBtn icon={Rotate3d} label="Auto-rotate" active={spin} onClick={() => setSpin((s) => !s)} />
             </div>
-            <div className="w-36">{sexToggle}</div>
+            <div className="w-12 shrink-0 sm:w-36">{sexToggle}</div>
           </div>
 
           <div className="relative h-[64vh] min-h-[420px] overflow-hidden rounded-2xl border border-ink-800 bg-[radial-gradient(ellipse_at_50%_28%,#2b3243_0%,#161b26_55%,#0b0e14_100%)]"
@@ -314,7 +314,7 @@ export function BodyChartPanel({ notes, setNotes, gender, onDone }) {
               </div>
             </div>
           ) : (
-            <div className="mb-4">
+            <div className="mb-4 hidden sm:block">{/* phones: tap the skeleton instead */}
               <div className="mb-1 text-xs text-ink-500">Or choose a bone / joint from the list</div>
               <select className="input text-sm" value={pick}
                 onChange={(e) => {
@@ -334,9 +334,10 @@ export function BodyChartPanel({ notes, setNotes, gender, onDone }) {
             </div>
           )}
 
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500">Findings ({marked.length})</div>
+          {/* Phones: the Findings heading and empty-state box only show once there is a finding. */}
+          <div className={`mb-2 text-xs font-semibold uppercase tracking-wide text-ink-500 ${marked.length === 0 ? 'hidden sm:block' : ''}`}>Findings ({marked.length})</div>
           {marked.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-ink-200 p-4 text-sm text-ink-400">
+            <div className="hidden rounded-xl border border-dashed border-ink-200 p-4 text-sm text-ink-400 sm:block">
               No notes yet. Rotate the skeleton and click a bone to add a note. Use Back to mark the back of the body.
             </div>
           ) : (
@@ -355,8 +356,8 @@ export function BodyChartPanel({ notes, setNotes, gender, onDone }) {
               ))}
             </ul>
           )}
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 text-xs text-ink-500">
-            <span>Findings are added to the assessment notes automatically.</span>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 text-xs text-ink-500 max-sm:pt-0">
+            <span className="hidden sm:inline">Findings are added to the assessment notes automatically.</span>
             {onDone && <Button variant="secondary" icon={Check} onClick={onDone}>Go to assessment notes</Button>}
           </div>
         </div>
